@@ -1,0 +1,2643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aethelgard &amp; Bengal Botanical Conservatory — 50 Rare Flora &amp; Trees</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #07120e;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      user-select: none;
+    }
+    /* Full-viewport scrollable 2D garden container (horizontal + vertical) */
+    #gardenViewport {
+      position: fixed;
+      top: 44px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow: auto;
+      cursor: grab;
+      background: #081511;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.22) rgba(0, 0, 0, 0.2);
+    }
+    #gardenViewport.dragging {
+      cursor: grabbing;
+    }
+    #gardenViewport::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    #gardenViewport::-webkit-scrollbar-track {
+      background: rgba(5, 12, 10, 0.4);
+    }
+    #gardenViewport::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+    }
+    #gardenWorld {
+      position: relative;
+      width: 3400px;
+      height: 2400px;
+    }
+    #gardenCanvas {
+      display: block;
+      width: 3400px;
+      height: 2400px;
+    }
+    /* Ultra-compact single-row top bar */
+    #topHud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      z-index: 35;
+      background: rgba(8, 17, 15, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .glass-panel {
+      background: rgba(10, 20, 18, 0.90);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    /* Full-screen dimmed backdrop for effortless outside-tap modal dismissal */
+    #modalBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(3, 8, 7, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    #modalBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #plantDossier {
+      position: fixed;
+      z-index: 50;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    #plantDossier.closed {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px) scale(0.97);
+    }
+    #plantDossier.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+  </style>
+</head>
+<body class="text-stone-100 antialiased">
+
+  <!-- ULTRA-COMPACT SINGLE-ROW TOP MENU (44px height) -->
+  <header id="topHud" class="px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap">
+    <!-- Left: Brand + Live Time/Day -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <span class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-xs">🌿</span>
+        <span class="font-serif font-bold text-sm sm:text-base text-white tracking-wide hidden md:inline">Aethelgard &amp; Bengal</span>
+      </div>
+
+      <div class="h-4 w-[1px] bg-white/15 hidden sm:block"></div>
+
+      <!-- Live Day / Time Readout -->
+      <div class="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-[11px] shrink-0">
+        <span id="skyPhaseIcon">🌙</span>
+        <span id="simClockText" class="font-mono font-semibold text-white">23:20</span>
+        <span id="simPhaseBadge" class="text-emerald-300 font-medium hidden lg:inline">Nightfall</span>
+        <span class="text-stone-500 hidden xl:inline">|</span>
+        <span id="simDateText" class="text-stone-300 hidden xl:inline">Day 14 &bull; Spring</span>
+      </div>
+    </div>
+
+    <!-- Center: Inline Compact Search Bar with Autocomplete Dropdown -->
+    <div class="relative flex-1 max-w-[230px] sm:max-w-[290px] min-w-[115px]">
+      <div class="relative flex items-center">
+        <span class="absolute left-2.5 text-[11px] text-stone-400 pointer-events-none">🔍</span>
+        <input
+          id="gardenSearchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Search 50 plants &amp; trees..."
+          class="w-full h-7 pl-7 pr-6 rounded-lg bg-black/50 border border-white/15 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400 transition"
+        />
+        <button id="btnClearSearch" class="hidden absolute right-1.5 text-[10px] text-stone-400 hover:text-white px-1">✕</button>
+      </div>
+      <!-- Instant Autocomplete Dropdown -->
+      <div id="searchDropdown" class="hidden absolute left-0 right-0 top-8 max-h-72 overflow-y-auto glass-panel rounded-xl p-1.5 space-y-1 z-50"></div>
+    </div>
+
+    <!-- Right: Time-Lapse Speed Controls, Day/Night Jump & Weather -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 overflow-x-auto no-scrollbar">
+      <button id="btnPlayPause" title="Play / Pause Time-Lapse" class="w-7 h-7 rounded-lg bg-emerald-500 text-stone-950 hover:bg-emerald-400 active:scale-95 transition flex items-center justify-center text-xs font-bold shrink-0">
+        <span id="playPauseIcon">⏸</span>
+      </button>
+
+      <!-- Speed Selector Pills -->
+      <div class="flex items-center bg-black/45 border border-white/10 rounded-lg p-0.5 shrink-0">
+        <button data-speed="1" class="speed-btn active px-1.5 py-0.5 rounded text-[11px] font-semibold bg-white text-stone-950 transition">1x</button>
+        <button data-speed="1.5" class="speed-btn px-1.5 py-0.5 rounded text-[11px] font-medium text-stone-300 hover:text-white transition">1.5x</button>
+        <button data-speed="2" class="speed-btn px-1.5 py-0.5 rounded text-[11px] font-medium text-stone-300 hover:text-white transition">2x</button>
+        <button data-speed="5" class="speed-btn px-1.5 py-0.5 rounded text-[11px] font-medium text-stone-300 hover:text-white transition">5x</button>
+        <button data-speed="10" class="speed-btn px-1.5 py-0.5 rounded text-[11px] font-medium text-stone-300 hover:text-white transition">10x</button>
+        <button data-speed="20" class="speed-btn px-1.5 py-0.5 rounded text-[11px] font-medium text-stone-300 hover:text-white transition">20x</button>
+      </div>
+
+      <!-- Quick Day / Night Jump -->
+      <div class="hidden sm:flex items-center bg-white/5 border border-white/10 rounded-lg p-0.5 shrink-0">
+        <button id="btnJumpDay" title="Jump to Daytime (11:30)" class="px-2 py-0.5 rounded text-[11px] font-medium text-amber-200 hover:bg-amber-500/20 transition">☀️ Day</button>
+        <button id="btnJumpNight" title="Jump to Midnight (00:15)" class="px-2 py-0.5 rounded text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/20 transition">🌙 Night</button>
+      </div>
+
+      <!-- Weather Toggle -->
+      <button id="btnWeather" title="Cycle Weather (Clear / Mist / Rain)" class="h-7 px-2 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-medium text-sky-200 flex items-center gap-1 shrink-0 transition">
+        <span id="weatherIcon">✨</span>
+        <span id="weatherLabel" class="hidden lg:inline">Clear</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ONE VAST 2D PAN & SCROLLABLE BOTANICAL SANCTUARY WORLD -->
+  <main id="gardenViewport">
+    <div id="gardenWorld">
+      <canvas id="gardenCanvas"></canvas>
+    </div>
+  </main>
+
+  <!-- Subtle Interactive Minimap & Region Quick-Jump in Bottom-Right Corner -->
+  <aside id="minimapWidget" class="fixed bottom-3 right-3 z-30 glass-panel rounded-xl p-1.5 hidden sm:flex flex-col gap-1">
+    <div class="flex items-center justify-between text-[10px] text-stone-300 px-1">
+      <span class="font-semibold tracking-wide uppercase text-emerald-300">Sanctuary Map</span>
+      <span class="text-stone-400">Drag or Click</span>
+    </div>
+    <canvas id="minimapCanvas" width="170" height="120" class="rounded-lg cursor-pointer border border-white/10"></canvas>
+  </aside>
+
+  <!-- Subtle Floating Toast Banner -->
+  <div id="toastBanner" class="fixed top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-max max-w-[92vw]">
+    <div class="glass-panel rounded-full px-3.5 py-1.5 text-xs font-medium text-emerald-200 flex items-center gap-2 border border-emerald-400/35">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+      <span id="toastMessage" class="truncate">Kadupul Flower is blooming in the moonlight!</span>
+    </div>
+  </div>
+
+  <!-- Full-Screen Dimmed Backdrop (Tap/click anywhere outside modal to close) -->
+  <div id="modalBackdrop" aria-hidden="true"></div>
+
+  <!-- Clean English-Only Plant & Tree Detail Modal -->
+  <aside id="plantDossier" role="dialog" aria-modal="true" aria-labelledby="dossierCommonName" class="closed bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[440px] max-h-[82vh] glass-panel rounded-t-3xl sm:rounded-3xl p-5 flex flex-col justify-between">
+    <div class="sm:hidden w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5"></div>
+
+    <div class="overflow-y-auto pr-1 space-y-3.5">
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span id="dossierTypeBadge" class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+              Flowering Tree
+            </span>
+            <span id="dossierStatusBadge" class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
+              Rare Native
+            </span>
+          </div>
+          <h2 id="dossierCommonName" class="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight">
+            Royal Poinciana (Krishnachura)
+          </h2>
+          <p id="dossierScientificName" class="font-serif italic text-sm text-emerald-300 mt-0.5">
+            Delonix regia
+          </p>
+        </div>
+        <button id="btnCloseDossier" aria-label="Close Details" class="w-9 h-9 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-stone-200 hover:text-white text-base transition shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Live Lifecycle & Circadian Telemetry -->
+      <div class="rounded-2xl bg-black/40 border border-white/10 p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-stone-400">Live Botanical Stage</span>
+          <span id="dossierStageLabel" class="font-semibold text-emerald-300">Peak Full Bloom</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div id="dossierProgressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-200 transition-all duration-200" style="width: 65%"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+          <div class="bg-white/5 rounded-xl p-2">
+            <div class="text-stone-400">Daily Rhythm</div>
+            <div id="dossierCircadian" class="font-medium text-stone-100 mt-0.5">Full Summer Daylight</div>
+          </div>
+          <div class="bg-white/5 rounded-xl p-2">
+            <div class="text-stone-400">Real-World Cycle</div>
+            <div id="dossierRealCycle" class="font-medium text-stone-100 mt-0.5">Spring &amp; Early Summer</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Habitat & Botanical Description -->
+      <div class="space-y-1">
+        <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Native Range &amp; Sanctuary Zone</div>
+        <p id="dossierOrigin" class="text-xs sm:text-sm text-stone-200 leading-relaxed">
+          Iconic summer-flowering tree across Dhaka, Sylhet, and riverine plains of Bangladesh.
+        </p>
+      </div>
+
+      <div class="space-y-1">
+        <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Botanical &amp; Ecological Notes</div>
+        <p id="dossierDescription" class="text-xs sm:text-sm text-stone-300 leading-relaxed">
+          Sets summer skies ablaze with scarlet-vermilion five-petaled blossoms above feathery fern-like foliage.
+        </p>
+      </div>
+    </div>
+
+    <!-- Interactive Care & Bloom Buttons -->
+    <div class="pt-3 mt-3 border-t border-white/10 flex items-center gap-2">
+      <button id="btnNurturePlant" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-100 text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-1.5">
+        <span>💧</span>
+        <span>Mist &amp; Nurture</span>
+      </button>
+      <button id="btnTriggerBloom" class="py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-1.5">
+        <span>✨</span>
+        <span>Induce Bloom</span>
+      </button>
+      <button id="btnDismissModalBottom" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 text-xs font-semibold transition active:scale-95">
+        Close
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    /**
+     * AETHELGARD & BENGAL BOTANICAL CONSERVATORY — 2D PAN/SCROLLABLE SANCTUARY
+     * Features 50 rare & regional plants and flowering trees placed naturally across
+     * ponds, mangrove creeks, hill terraces, and royal groves, plus animated birds & wildlife.
+     */
+
+    const WORLD_W = 3400;
+    const WORLD_H = 2400;
+
+    // Landscape Ponds & Water Bodies inside the 3400x2400 Garden
+    const PONDS = [
+      { id: 'central_lotus_pond', name: 'Haor & Shapla Lotus Pond', x: 960, y: 1220, rx: 470, ry: 270 },
+      { id: 'eastern_lily_lagoon', name: 'Blue Lily Mirror Lagoon', x: 2450, y: 980, rx: 310, ry: 185 },
+      { id: 'sundarbans_creek', name: 'Sundarbans Tidal Creek', x: 2680, y: 1960, rx: 640, ry: 340 }
+    ];
+
+    // =========================================================================
+    // 1. ALL 50 BOTANICAL SPECIMENS (10 Global Endemics + 40 Bangladesh Flora)
+    // =========================================================================
+    const SPECIES_CATALOG = [
+      // --- 10 GLOBAL ENDEMIC SPECIMENS (West & Northwest Conservatory Meadow) ---
+      {
+        id: 'kadupul',
+        kind: 'Rare Night-Bloomer',
+        commonName: 'Kadupul Flower',
+        scientificName: 'Epiphyllum oxypetalum',
+        origin: 'Endemic to the damp montane cloud forests of Sri Lanka.',
+        status: 'Rare / Culturally Protected',
+        statusColor: 'amber',
+        biome: 'Cloud Forest Glade',
+        x: 340, y: 420,
+        circadian: 'nocturnal',
+        circadianText: '21:30 – 03:30 (Midnight Only)',
+        realWorldCycle: 'Blooms once yearly for 4–6 hours',
+        cycleDays: 14,
+        initialProgress: 0.62,
+        shape: 'star_burst',
+        scale: 1.15,
+        palette: { stem: '#2e6b4e', leaf: '#3b825e', petalOuter: '#e2f1ec', petalInner: '#ffffff', center: '#fef08a', glow: 'rgba(224, 242, 254, 0.7)' },
+        description: 'Revered as the "Queen of the Night," its star-like alabaster petals unfurl under midnight moonlight for hawk moths and wilt before dawn.'
+      },
+      {
+        id: 'ghost_orchid',
+        kind: 'Epiphytic Orchid',
+        commonName: 'Ghost Orchid',
+        scientificName: 'Dendrophylax lindenii',
+        origin: 'Endemic to cypress swamps of Southwest Florida and western Cuba.',
+        status: 'Critically Endangered',
+        statusColor: 'rose',
+        biome: 'Cloud Forest Glade',
+        x: 560, y: 340,
+        circadian: 'diurnal_dawn',
+        circadianText: 'Fragrant at Dawn & Dusk',
+        realWorldCycle: 'Summer bloomer (2–3 weeks)',
+        cycleDays: 18,
+        initialProgress: 0.65,
+        shape: 'ghost_orchid',
+        scale: 1.05,
+        palette: { stem: '#4d7c5b', leaf: '#5b8c69', petalOuter: '#ecfdf5', petalInner: '#ffffff', center: '#bef264', glow: 'rgba(187, 247, 208, 0.5)' },
+        description: 'A leafless epiphyte whose photosynthetic roots cling to tree bark, making its white blossom appear to float mid-air.'
+      },
+      {
+        id: 'corpse_flower',
+        kind: 'Giant Aroid',
+        commonName: 'Titan Arum (Corpse Flower)',
+        scientificName: 'Amorphophallus titanum',
+        origin: 'Endemic to limestone rainforest hills of western Sumatra, Indonesia.',
+        status: 'Endangered',
+        statusColor: 'rose',
+        biome: 'Cloud Forest Glade',
+        x: 280, y: 740,
+        circadian: 'nocturnal_peak',
+        circadianText: 'Unfurls dusk through night',
+        realWorldCycle: 'Once every 7–10 years (48 hrs)',
+        cycleDays: 28,
+        initialProgress: 0.60,
+        shape: 'spathe',
+        scale: 1.35,
+        palette: { stem: '#3f6212', leaf: '#4d7c0f', petalOuter: '#4c0519', petalInner: '#9f1239', center: '#d97706', glow: 'rgba(159, 18, 57, 0.45)' },
+        description: 'Possessing the largest unbranched inflorescence on Earth, its pleated burgundy spathe warms up at night to disperse pollinator scents.'
+      },
+      {
+        id: 'jade_vine',
+        kind: 'Tropical Liana',
+        commonName: 'Emerald Jade Vine',
+        scientificName: 'Strongylodon macrobotrys',
+        origin: 'Endemic to damp tropical rainforest ravines of Luzon, Philippines.',
+        status: 'Endangered',
+        statusColor: 'rose',
+        biome: 'Cloud Forest Glade',
+        x: 540, y: 660,
+        circadian: 'crepuscular',
+        circadianText: 'Dusk & Moonlight (Bat-pollinated)',
+        realWorldCycle: 'Spring–Early Summer racemes',
+        cycleDays: 15,
+        initialProgress: 0.64,
+        shape: 'hanging_raceme',
+        scale: 1.2,
+        palette: { stem: '#276749', leaf: '#319795', petalOuter: '#0d9488', petalInner: '#2dd4bf', center: '#ccfbf1', glow: 'rgba(45, 212, 191, 0.55)' },
+        description: 'Cascading trusses bear luminous turquoise-aquamarine claw blossoms evolved to glow for nectar-feeding bats.'
+      },
+      {
+        id: 'middlemist_red',
+        kind: 'Rare Camellia Shrub',
+        commonName: 'Middlemist Red',
+        scientificName: 'Camellia × williamsii',
+        origin: 'Originally native to China; survives in only two conservatories worldwide.',
+        status: 'Extinct in the Wild',
+        statusColor: 'rose',
+        biome: 'Alpine & Rare Meadow',
+        x: 310, y: 1080,
+        circadian: 'diurnal',
+        circadianText: 'Daylight (07:00 – 18:00)',
+        realWorldCycle: 'Late winter / Early spring',
+        cycleDays: 16,
+        initialProgress: 0.68,
+        shape: 'rosette',
+        scale: 1.15,
+        palette: { stem: '#26533b', leaf: '#2f6f4e', petalOuter: '#be185d', petalInner: '#f43f5e', center: '#fde047', glow: 'rgba(244, 63, 94, 0.4)' },
+        description: 'Collected in 1804 before vanishing in the wild, making this deep rose-crimson camellia one of Earth’s rarest flowering shrubs.'
+      },
+      {
+        id: 'silversword',
+        kind: 'Alpine Rosette',
+        commonName: 'Haleakalā Silversword',
+        scientificName: 'Argyroxiphium sandwicense',
+        origin: 'Endemic solely to high-altitude volcanic cinder cones of Maui, Hawaiʻi.',
+        status: 'Vulnerable / Endemic',
+        statusColor: 'amber',
+        biome: 'Alpine & Rare Meadow',
+        x: 340, y: 1450,
+        circadian: 'diurnal',
+        circadianText: 'High-UV Alpine Daylight',
+        realWorldCycle: 'Monocarpic: blooms once after 20–50 yrs',
+        cycleDays: 24,
+        initialProgress: 0.61,
+        shape: 'silversword',
+        scale: 1.25,
+        palette: { stem: '#94a3b8', leaf: '#cbd5e1', petalOuter: '#db2777', petalInner: '#f472b6', center: '#fef08a', glow: 'rgba(244, 114, 182, 0.4)' },
+        description: 'Silver-haired dagger leaves reflect intense UV light; after decades as a rosette, it sends up a towering magenta flower spike.'
+      },
+      {
+        id: 'blue_poppy',
+        kind: 'Alpine Perennial',
+        commonName: 'Himalayan Blue Poppy',
+        scientificName: 'Meconopsis betonicifolia',
+        origin: 'Endemic to high-altitude alpine meadows of southeastern Tibet & northern Myanmar.',
+        status: 'Rare Alpine Endemic',
+        statusColor: 'sky',
+        biome: 'Alpine & Rare Meadow',
+        x: 570, y: 1520,
+        circadian: 'diurnal',
+        circadianText: 'Cool Misty Morning & Day',
+        realWorldCycle: 'Early Summer (2–3 weeks)',
+        cycleDays: 13,
+        initialProgress: 0.66,
+        shape: 'cupped',
+        scale: 1.1,
+        palette: { stem: '#3f6212', leaf: '#4d7c0f', petalOuter: '#0284c7', petalInner: '#38bdf8', center: '#facc15', glow: 'rgba(56, 189, 248, 0.45)' },
+        description: 'True sky-blue pigment is exceedingly rare in botany; its delicate petals surround a crown of golden stamens.'
+      },
+      {
+        id: 'rothschild_orchid',
+        kind: 'Slipper Orchid',
+        commonName: "Rothschild's Slipper Orchid",
+        scientificName: 'Paphiopedilum rothschildianum',
+        origin: 'Endemic strictly to rainforest slopes of Mount Kinabalu, northern Borneo.',
+        status: 'Critically Endangered',
+        statusColor: 'rose',
+        biome: 'Alpine & Rare Meadow',
+        x: 330, y: 1840,
+        circadian: 'diurnal',
+        circadianText: 'All-day display (6+ weeks)',
+        realWorldCycle: 'Takes up to 15 years from seed',
+        cycleDays: 22,
+        initialProgress: 0.63,
+        shape: 'slipper_orchid',
+        scale: 1.1,
+        palette: { stem: '#3f6212', leaf: '#4d7c0f', petalOuter: '#fef08a', petalInner: '#713f12', center: '#991b1b', glow: 'rgba(253, 224, 71, 0.4)' },
+        description: 'Known as the "Gold of Kinabalu," holding striped maroon-and-gold petals horizontally like wings above a crimson pouch.'
+      },
+      {
+        id: 'chocolate_cosmos',
+        kind: 'Perennial Herb',
+        commonName: 'Chocolate Cosmos',
+        scientificName: 'Cosmos atrosanguineus',
+        origin: 'Endemic to pine-oak woodlands of Zimapán, Hidalgo, Mexico.',
+        status: 'Extinct in the Wild',
+        statusColor: 'rose',
+        biome: 'Alpine & Rare Meadow',
+        x: 590, y: 1920,
+        circadian: 'diurnal',
+        circadianText: 'Warm Afternoon Sunlight',
+        realWorldCycle: 'Mid-Summer to Autumn',
+        cycleDays: 12,
+        initialProgress: 0.67,
+        shape: 'cupped',
+        scale: 1.05,
+        palette: { stem: '#365314', leaf: '#4d7c0f', petalOuter: '#450a0a', petalInner: '#7f1d1d', center: '#ca8a04', glow: 'rgba(180, 83, 9, 0.4)' },
+        description: 'Emits a rich vanillin and dark cocoa aroma in warm sun; preserved in botanical gardens after vanishing in the wild.'
+      },
+      {
+        id: 'fire_lily',
+        kind: 'Climbing Lily',
+        commonName: 'Flame Lily (Ulat Chandal)',
+        scientificName: 'Gloriosa superba',
+        origin: 'Native to tropical forests of Bangladesh, South Asia, and Africa.',
+        status: 'Endangered (Overharvested)',
+        statusColor: 'amber',
+        biome: 'Cloud Forest Glade',
+        x: 780, y: 520,
+        circadian: 'diurnal',
+        circadianText: 'Full Sun to Late Afternoon',
+        realWorldCycle: 'Monsoon Summer bloomer',
+        cycleDays: 14,
+        initialProgress: 0.65,
+        shape: 'reflexed_lily',
+        scale: 1.1,
+        palette: { stem: '#2e7d32', leaf: '#43a047', petalOuter: '#dc2626', petalInner: '#facc15', center: '#fef08a', glow: 'rgba(251, 146, 60, 0.45)' },
+        description: 'Known locally as Ulat Chandal, this climbing lily uses leaf-tip tendrils to ascend scrub with wavy flame-colored swept-back petals.'
+      },
+
+      // --- 10 BENGAL WETLANDS & HAOR AQUATIC SPECIES (Inside & Around Ponds) ---
+      {
+        id: 'shapla_white',
+        kind: 'Aquatic Water Lily',
+        commonName: 'White Water Lily (Sada Shapla)',
+        scientificName: 'Nymphaea nouchali',
+        origin: 'National Flower of Bangladesh, native across haors, beels, and floodplains.',
+        status: 'National Flower / Native',
+        statusColor: 'emerald',
+        biome: 'Haor & Shapla Lotus Pond',
+        x: 840, y: 1180,
+        circadian: 'diurnal',
+        circadianText: 'Opens with Morning Sun (06:30–16:00)',
+        realWorldCycle: 'Monsoon through Autumn',
+        cycleDays: 12,
+        initialProgress: 0.66,
+        shape: 'water_lily',
+        scale: 1.2,
+        palette: { stem: '#166534', leaf: '#15803d', petalOuter: '#e2e8f0', petalInner: '#ffffff', center: '#facc15', glow: 'rgba(255, 255, 255, 0.45)' },
+        description: 'The National Flower of Bangladesh, rising above tranquil waters on long flexible stems with radiant white star-shaped petals.'
+      },
+      {
+        id: 'lal_shapla',
+        kind: 'Aquatic Water Lily',
+        commonName: 'Red Water Lily (Lal Shapla)',
+        scientificName: 'Nymphaea rubra',
+        origin: 'Famous across the Satla wetlands of Barishal, Gopalganj, and Sunamganj haors.',
+        status: 'Locally Threatened',
+        statusColor: 'amber',
+        biome: 'Haor & Shapla Lotus Pond',
+        x: 1120, y: 1150,
+        circadian: 'nocturnal_peak',
+        circadianText: 'Opens Evening through Morning',
+        realWorldCycle: 'Late Monsoon to Autumn',
+        cycleDays: 13,
+        initialProgress: 0.64,
+        shape: 'water_lily',
+        scale: 1.2,
+        palette: { stem: '#7f1d1d', leaf: '#4c1d24', petalOuter: '#be123c', petalInner: '#fb7185', center: '#fde047', glow: 'rgba(244, 63, 94, 0.4)' },
+        description: 'Turns the wetlands of Satla in Barishal into a crimson carpet, opening its deep magenta-red petals from dusk into morning.'
+      },
+      {
+        id: 'neel_shapla',
+        kind: 'Aquatic Water Lily',
+        commonName: 'Blue Star Water Lily (Neel Shapla)',
+        scientificName: 'Nymphaea nouchali var. caerulea',
+        origin: 'Rare wild populations in Sylhet haors and clear freshwater ponds of Bengal.',
+        status: 'Rare in Wild',
+        statusColor: 'sky',
+        biome: 'Blue Lily Mirror Lagoon',
+        x: 2420, y: 960,
+        circadian: 'diurnal',
+        circadianText: 'Daylight (07:30 – 16:30)',
+        realWorldCycle: 'Monsoon & Post-Monsoon',
+        cycleDays: 14,
+        initialProgress: 0.62,
+        shape: 'water_lily',
+        scale: 1.15,
+        palette: { stem: '#1e3a8a', leaf: '#15803d', petalOuter: '#2563eb', petalInner: '#7dd3fc', center: '#fde047', glow: 'rgba(56, 189, 248, 0.45)' },
+        description: 'A prized azure-violet water lily delicately scented like honey, closing its petals tightly at dusk.'
+      },
+      {
+        id: 'padma_lotus',
+        kind: 'Sacred Aquatic Lotus',
+        commonName: 'Sacred Pink Lotus (Padma)',
+        scientificName: 'Nelumbo nucifera',
+        origin: 'Native to the haors, oxbow lakes (baors), and ancient ponds of Bangladesh.',
+        status: 'Culturally Revered / Native',
+        statusColor: 'emerald',
+        biome: 'Haor & Shapla Lotus Pond',
+        x: 980, y: 1330,
+        circadian: 'diurnal',
+        circadianText: 'Unfurls at Sunrise (06:00–15:00)',
+        realWorldCycle: 'Summer through Autumn',
+        cycleDays: 15,
+        initialProgress: 0.67,
+        shape: 'lotus',
+        scale: 1.25,
+        palette: { stem: '#15803d', leaf: '#22c55e', petalOuter: '#db2777', petalInner: '#f9a8d4', center: '#facc15', glow: 'rgba(244, 114, 182, 0.45)' },
+        description: 'Elevated above hydrophobic circular leaves on prickly stalks, the sacred Padma regulates its own floral warmth to attract beetles.'
+      },
+      {
+        id: 'hijol',
+        kind: 'Swamp Flowering Tree',
+        commonName: 'Freshwater Mangrove Tree (Hijol)',
+        scientificName: 'Barringtonia acutangula',
+        origin: 'Iconic swamp tree of Tanguar Haor and Ratargul Swamp Forest, Sylhet.',
+        status: 'Habitat Threatened',
+        statusColor: 'amber',
+        biome: 'Haor Pond Bank',
+        x: 680, y: 1030,
+        circadian: 'nocturnal_peak',
+        circadianText: 'Pink tassels open at night',
+        realWorldCycle: 'Late Spring & Early Monsoon',
+        cycleDays: 16,
+        initialProgress: 0.61,
+        shape: 'tree_tassel',
+        scale: 1.25,
+        palette: { stem: '#4a3219', leaf: '#2e6f40', petalOuter: '#e11d48', petalInner: '#fda4af', center: '#fff1f2', glow: 'rgba(251, 113, 133, 0.45)' },
+        description: 'Celebrated in Bengali poetry, Hijol trees stand along Sylhet’s haors, draping the water in delicate pink filament racemes.'
+      },
+      {
+        id: 'boronokha',
+        kind: 'Emergent Marsh Herb',
+        commonName: 'Arrowleaf Pondweed (Boronokha)',
+        scientificName: 'Monochoria hastata',
+        origin: 'Native to marshlands and freshwater pond margins across Bangladesh.',
+        status: 'Native Wetland Flora',
+        statusColor: 'emerald',
+        biome: 'Haor Pond Bank',
+        x: 1270, y: 1260,
+        circadian: 'diurnal',
+        circadianText: 'Morning & Midday Sun',
+        realWorldCycle: 'Monsoon Season',
+        cycleDays: 11,
+        initialProgress: 0.65,
+        shape: 'spike_cluster',
+        scale: 1.05,
+        palette: { stem: '#166534', leaf: '#22c55e', petalOuter: '#6d28d9', petalInner: '#c4b5fd', center: '#facc15', glow: 'rgba(167, 139, 250, 0.4)' },
+        description: 'An emergent aquatic herb with glossy arrowhead leaves and dense clusters of violet-blue blossoms.'
+      },
+      {
+        id: 'kadam',
+        kind: 'Monsoon Flowering Tree',
+        commonName: 'Burflower Tree (Kadam)',
+        scientificName: 'Neolamarckia cadamba',
+        origin: 'Native across riverbanks and moist alluvial plains of Bangladesh.',
+        status: 'Iconic Monsoon Native',
+        statusColor: 'emerald',
+        biome: 'Haor Pond Bank',
+        x: 1340, y: 960,
+        circadian: 'diurnal',
+        circadianText: 'All-day fragrant display',
+        realWorldCycle: 'First rains of Monsoon (June–July)',
+        cycleDays: 14,
+        initialProgress: 0.68,
+        shape: 'tree_pom_pom',
+        scale: 1.3,
+        palette: { stem: '#4a3219', leaf: '#2f6f4e', petalOuter: '#ea580c', petalInner: '#facc15', center: '#fef9c3', glow: 'rgba(250, 204, 21, 0.45)' },
+        description: 'The herald of the Bengali monsoon, producing spherical golden-orange pincushion blooms crowned with hundreds of white stigmas.'
+      },
+      {
+        id: 'keya',
+        kind: 'Fragrant Screw Pine',
+        commonName: 'Fragrant Screw Pine (Keya)',
+        scientificName: 'Pandanus odorifer',
+        origin: 'Native to tidal riverbanks and wet thickets of southern Bangladesh.',
+        status: 'Native Coastal/Wetland',
+        statusColor: 'emerald',
+        biome: 'Blue Lily Mirror Lagoon',
+        x: 2230, y: 1050,
+        circadian: 'nocturnal_peak',
+        circadianText: 'Intensely fragrant in evening',
+        realWorldCycle: 'Monsoon Season',
+        cycleDays: 17,
+        initialProgress: 0.59,
+        shape: 'spathe',
+        scale: 1.05,
+        palette: { stem: '#3f6212', leaf: '#65a30d', petalOuter: '#fef9c3', petalInner: '#fde047', center: '#fef08a', glow: 'rgba(254, 240, 138, 0.45)' },
+        description: 'Hidden within thorny spiral leaves, its creamy-white overlapping bracts release an intoxicating sweet perfume during monsoon rains.'
+      },
+      {
+        id: 'chandmala',
+        kind: 'Floating Aquatic Herb',
+        commonName: 'Crested Floating Heart (Chandmala)',
+        scientificName: 'Nymphoides hydrophylla',
+        origin: 'Native to shallow haors and clear ponds across Sylhet and Mymensingh.',
+        status: 'Native Aquatic',
+        statusColor: 'emerald',
+        biome: 'Blue Lily Mirror Lagoon',
+        x: 2560, y: 1030,
+        circadian: 'diurnal',
+        circadianText: 'Morning Sunlight',
+        realWorldCycle: 'Monsoon to Winter',
+        cycleDays: 10,
+        initialProgress: 0.64,
+        shape: 'water_lily',
+        scale: 1.0,
+        palette: { stem: '#15803d', leaf: '#4ade80', petalOuter: '#f8fafc', petalInner: '#ffffff', center: '#facc15', glow: 'rgba(255, 255, 255, 0.35)' },
+        description: 'Delicate snowflake-white ruffled blossoms with golden throats that float like miniature stars beside heart-shaped lily pads.'
+      },
+      {
+        id: 'kolmi',
+        kind: 'Aquatic Morning Glory',
+        commonName: 'Swamp Morning Glory (Kolmi)',
+        scientificName: 'Ipomoea aquatica',
+        origin: 'Native across freshwater canals, beels, and marshes of Bangladesh.',
+        status: 'Native Wetland Vine',
+        statusColor: 'emerald',
+        biome: 'Haor Pond Bank',
+        x: 750, y: 1360,
+        circadian: 'diurnal',
+        circadianText: 'Opens Morning, closes Afternoon',
+        realWorldCycle: 'Year-round / Peak Monsoon',
+        cycleDays: 10,
+        initialProgress: 0.63,
+        shape: 'trumpet',
+        scale: 1.0,
+        palette: { stem: '#16a34a', leaf: '#22c55e', petalOuter: '#e879f9', petalInner: '#fae8ff', center: '#86198f', glow: 'rgba(232, 121, 249, 0.4)' },
+        description: 'Trailing hollow stems float along pond edges, unfurling pastel lilac-pink trumpet flowers with deep magenta throats each morning.'
+      },
+
+      // --- 10 SYLHET & CHATTOGRAM HILL TRACTS SPECIES (Northeast Rocky Terraces) ---
+      {
+        id: 'blue_vanda',
+        kind: 'Endangered Hill Orchid',
+        commonName: 'Blue Vanda Orchid (Neel Vanda)',
+        scientificName: 'Vanda coerulea',
+        origin: 'Rare epiphytic orchid of Sylhet and Chattogram Hill Tracts forests.',
+        status: 'Endangered / CITES Protected',
+        statusColor: 'rose',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2150, y: 340,
+        circadian: 'diurnal',
+        circadianText: 'Filtered Forest Canopy Light',
+        realWorldCycle: 'Autumn (Oct–Dec)',
+        cycleDays: 19,
+        initialProgress: 0.65,
+        shape: 'orchid_spray',
+        scale: 1.15,
+        palette: { stem: '#365314', leaf: '#4d7c0f', petalOuter: '#2563eb', petalInner: '#93c5fd', center: '#1e1b4b', glow: 'rgba(96, 165, 250, 0.5)' },
+        description: 'Prized worldwide for its tessellated sky-blue petals, this rare Hill Tracts epiphyte clings to mossy branches in misty valleys.'
+      },
+      {
+        id: 'red_vanda',
+        kind: 'Critically Endangered Orchid',
+        commonName: 'Red Vanda Orchid (Lal Vanda)',
+        scientificName: 'Renanthera imschootiana',
+        origin: 'Endemic to evergreen hill forests of Chattogram Hill Tracts & Northeast hills.',
+        status: 'Critically Endangered',
+        statusColor: 'rose',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2420, y: 290,
+        circadian: 'diurnal',
+        circadianText: 'Bright Canopy Sun',
+        realWorldCycle: 'Spring (April–June)',
+        cycleDays: 20,
+        initialProgress: 0.62,
+        shape: 'orchid_spray',
+        scale: 1.15,
+        palette: { stem: '#3f6212', leaf: '#4d7c0f', petalOuter: '#dc2626', petalInner: '#f87171', center: '#facc15', glow: 'rgba(248, 113, 113, 0.45)' },
+        description: 'Produces branching sprays of fiery vermilion-crimson blossoms spotted with yellow; heavily protected due to habitat loss.'
+      },
+      {
+        id: 'kopou_phul',
+        kind: 'Foxtail Hill Orchid',
+        commonName: 'Foxtail Orchid (Kopou Phul)',
+        scientificName: 'Rhynchostylis retusa',
+        origin: 'Native to Lawachara, Rema-Kalenga, and Chattogram Hill Tracts forests.',
+        status: 'Vulnerable / Protected',
+        statusColor: 'amber',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2680, y: 360,
+        circadian: 'diurnal',
+        circadianText: 'All-day display (3–4 weeks)',
+        realWorldCycle: 'Spring (April–May)',
+        cycleDays: 16,
+        initialProgress: 0.67,
+        shape: 'hanging_raceme',
+        scale: 1.15,
+        palette: { stem: '#365314', leaf: '#4d7c0f', petalOuter: '#f8fafc', petalInner: '#e879f9', center: '#c026d3', glow: 'rgba(232, 121, 249, 0.45)' },
+        description: 'Cascading brush-like garlands of white and magenta-spotted blossoms celebrating Spring across the eastern hills.'
+      },
+      {
+        id: 'chittagong_ginger',
+        kind: 'Endemic Forest Ginger',
+        commonName: 'Chittagong Hidden Ginger',
+        scientificName: 'Curcuma chittagongensis',
+        origin: 'Endemic to shaded forest floors of Chattogram Hill Tracts, Bangladesh.',
+        status: 'Regional Endemic',
+        statusColor: 'amber',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2940, y: 320,
+        circadian: 'diurnal',
+        circadianText: 'Dappled Understory Light',
+        realWorldCycle: 'Monsoon (July–September)',
+        cycleDays: 15,
+        initialProgress: 0.63,
+        shape: 'ginger_torch',
+        scale: 1.1,
+        palette: { stem: '#166534', leaf: '#22c55e', petalOuter: '#db2777', petalInner: '#fbcfe8', center: '#facc15', glow: 'rgba(244, 114, 182, 0.4)' },
+        description: 'An endemic member of the ginger family discovered in Chattogram, sending up vibrant pink-and-cream bracts from forest soil.'
+      },
+      {
+        id: 'hararganj_aroid',
+        kind: 'Endemic Sylhet Aroid',
+        commonName: 'Hararganj Giant Taro Blossom',
+        scientificName: 'Alocasia hararganjensis',
+        origin: 'Endemic strictly to Hararganj Reserve Forest, Moulvibazar, Sylhet, Bangladesh.',
+        status: 'Critically Endangered Endemic',
+        statusColor: 'rose',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 3160, y: 460,
+        circadian: 'nocturnal_peak',
+        circadianText: 'Fragrant at Dusk & Dawn',
+        realWorldCycle: 'Monsoon (June–August)',
+        cycleDays: 18,
+        initialProgress: 0.60,
+        shape: 'spathe',
+        scale: 1.15,
+        palette: { stem: '#15803d', leaf: '#166534', petalOuter: '#fef08a', petalInner: '#ecfccb', center: '#eab308', glow: 'rgba(254, 240, 138, 0.4)' },
+        description: 'Named after Sylhet’s Hararganj forest where it was scientifically described, featuring a creamy-yellow hooded spathe.'
+      },
+      {
+        id: 'khasia_pitcher',
+        kind: 'Carnivorous Pitcher Plant',
+        commonName: 'Khasia Pitcher Plant (Koloshpotri)',
+        scientificName: 'Nepenthes khasiana',
+        origin: 'Endemic to the Khasia & Jaintia hill borderlands north of Sylhet.',
+        status: 'Endangered / Appendix I',
+        statusColor: 'rose',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2220, y: 630,
+        circadian: 'diurnal',
+        circadianText: 'Humid Cloud-Hill Daylight',
+        realWorldCycle: 'Monsoon & Autumn',
+        cycleDays: 21,
+        initialProgress: 0.64,
+        shape: 'pitcher',
+        scale: 1.15,
+        palette: { stem: '#4d7c0f', leaf: '#65a30d', petalOuter: '#be123c', petalInner: '#fb923c', center: '#fde047', glow: 'rgba(251, 146, 60, 0.4)' },
+        description: 'The sole carnivorous pitcher plant native to the Indian subcontinent, bearing crimson-rimmed nectar pitchers alongside tall flower spikes.'
+      },
+      {
+        id: 'sarpagandha',
+        kind: 'Rare Medicinal Shrub',
+        commonName: 'Indian Snakeroot (Sarpagandha)',
+        scientificName: 'Rauvolfia serpentina',
+        origin: 'Native to Madhupur Sal forest and Chattogram Hill Tracts understory.',
+        status: 'Endangered Medicinal',
+        statusColor: 'rose',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2490, y: 600,
+        circadian: 'diurnal',
+        circadianText: 'Morning & Afternoon',
+        realWorldCycle: 'Spring to Monsoon',
+        cycleDays: 14,
+        initialProgress: 0.66,
+        shape: 'cupped',
+        scale: 1.05,
+        palette: { stem: '#166534', leaf: '#22c55e', petalOuter: '#f43f5e', petalInner: '#ffffff', center: '#fda4af', glow: 'rgba(253, 164, 175, 0.4)' },
+        description: 'A prized medicinal shrub bearing coral-pink tubular pedicels topped with delicate white five-lobed star flowers.'
+      },
+      {
+        id: 'nageshwar',
+        kind: 'Evergreen Forest Tree',
+        commonName: 'Ceylon Ironwood Tree (Nageshwar)',
+        scientificName: 'Mesua ferrea',
+        origin: 'Native to evergreen hill forests of Sylhet and Chattogram.',
+        status: 'Rare Forest Tree',
+        statusColor: 'amber',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2780, y: 650,
+        circadian: 'diurnal',
+        circadianText: 'Morning Sun (Sweetly scented)',
+        realWorldCycle: 'Spring (March–May)',
+        cycleDays: 16,
+        initialProgress: 0.65,
+        shape: 'tree_blossom',
+        scale: 1.25,
+        palette: { stem: '#4a3219', leaf: '#7f1d1d', petalOuter: '#f8fafc', petalInner: '#ffffff', center: '#f59e0b', glow: 'rgba(251, 191, 36, 0.45)' },
+        description: 'New leaves emerge crimson before turning dark green, framing large white flowers packed with golden-orange stamens.'
+      },
+      {
+        id: 'raj_ashok',
+        kind: 'Rare Flowering Tree',
+        commonName: 'Pride of Burma Tree (Raj Ashok)',
+        scientificName: 'Amherstia nobilis',
+        origin: 'Native to Chattogram border hills; cultivated as a rare botanical jewel.',
+        status: 'Rare / Vulnerable in Wild',
+        statusColor: 'rose',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 3080, y: 740,
+        circadian: 'diurnal',
+        circadianText: 'Daylight (Sunbird pollinated)',
+        realWorldCycle: 'Spring (February–May)',
+        cycleDays: 18,
+        initialProgress: 0.61,
+        shape: 'tree_tassel',
+        scale: 1.3,
+        palette: { stem: '#4a3219', leaf: '#2f6f4e', petalOuter: '#e11d48', petalInner: '#fb7185', center: '#facc15', glow: 'rgba(244, 63, 94, 0.5)' },
+        description: 'Widely hailed as the "Queen of Flowering Trees," dangling chandelier-like crimson-vermilion orchid-shaped blossoms tipped with gold.'
+      },
+      {
+        id: 'ashok',
+        kind: 'Sacred Forest Tree',
+        commonName: 'Sorrowless Tree (Ashok)',
+        scientificName: 'Saraca asoca',
+        origin: 'Native to streamsides and shaded valleys of Chattogram and Sylhet hills.',
+        status: 'Vulnerable (IUCN)',
+        statusColor: 'amber',
+        biome: 'Sylhet & Hill Tracts Terrace',
+        x: 2950, y: 1040,
+        circadian: 'nocturnal_peak',
+        circadianText: 'Fragrant at Night & Dawn',
+        realWorldCycle: 'Spring (Feb–April)',
+        cycleDays: 15,
+        initialProgress: 0.66,
+        shape: 'tree_pom_pom',
+        scale: 1.25,
+        palette: { stem: '#4a3219', leaf: '#2e6f40', petalOuter: '#dc2626', petalInner: '#f97316', center: '#fde047', glow: 'rgba(249, 115, 22, 0.45)' },
+        description: 'Produces dense, fiery orange-scarlet flower clusters directly from older branches, shifting from saffron to deep crimson.'
+      },
+
+      // --- 8 SUNDARBANS & COASTAL GROVE SPECIES (Southeast Tidal Creek) ---
+      {
+        id: 'sundari',
+        kind: 'Mangrove Canopy Tree',
+        commonName: 'Sundari Mangrove Tree',
+        scientificName: 'Heritiera fomes',
+        origin: 'Endemic to the Sundarbans tidal mangrove forest of southwest Bangladesh.',
+        status: 'Endangered (IUCN)',
+        statusColor: 'rose',
+        biome: 'Sundarbans Tidal Grove',
+        x: 2220, y: 1680,
+        circadian: 'diurnal',
+        circadianText: 'Tidal Daylight',
+        realWorldCycle: 'Spring (March–May)',
+        cycleDays: 17,
+        initialProgress: 0.63,
+        shape: 'tree_blossom',
+        scale: 1.25,
+        palette: { stem: '#4a3219', leaf: '#2f6f4e', petalOuter: '#f97316', petalInner: '#fdba74', center: '#9a3412', glow: 'rgba(251, 146, 60, 0.4)' },
+        description: 'The namesake tree of the Sundarbans, bearing drooping panicles of bell-shaped orange-pink blossoms above breathing roots.'
+      },
+      {
+        id: 'kholshi',
+        kind: 'Honey Mangrove Shrub',
+        commonName: 'Black Mangrove (Kholshi)',
+        scientificName: 'Aegiceras corniculatum',
+        origin: 'Native to riverbanks and creeks throughout the Sundarbans, Bangladesh.',
+        status: 'Keystone Honey Mangrove',
+        statusColor: 'emerald',
+        biome: 'Sundarbans Tidal Grove',
+        x: 2490, y: 1620,
+        circadian: 'diurnal',
+        circadianText: 'Morning Sun (Honey source)',
+        realWorldCycle: 'Spring (February–April)',
+        cycleDays: 13,
+        initialProgress: 0.67,
+        shape: 'pinwheel',
+        scale: 1.1,
+        palette: { stem: '#15803d', leaf: '#22c55e', petalOuter: '#f1f5f9', petalInner: '#ffffff', center: '#fef08a', glow: 'rgba(255, 255, 255, 0.45)' },
+        description: 'Produces fragrant umbels of snow-white star flowers that yield the prized pale Kholshi honey harvested in the Sundarbans.'
+      },
+      {
+        id: 'keora',
+        kind: 'Estuarine Mangrove Tree',
+        commonName: 'Mangrove Apple Tree (Keora)',
+        scientificName: 'Sonneratia apetala',
+        origin: 'Pioneer mangrove species along newly accreted mudflats of the Sundarbans.',
+        status: 'Native Coastal Pioneer',
+        statusColor: 'emerald',
+        biome: 'Sundarbans Tidal Grove',
+        x: 2820, y: 1580,
+        circadian: 'nocturnal_peak',
+        circadianText: 'Opens at Dusk (Bat & Moth pollinated)',
+        realWorldCycle: 'Summer & Monsoon',
+        cycleDays: 15,
+        initialProgress: 0.60,
+        shape: 'tree_blossom',
+        scale: 1.25,
+        palette: { stem: '#4a3219', leaf: '#3f6212', petalOuter: '#fef9c3', petalInner: '#fde047', center: '#d97706', glow: 'rgba(253, 224, 71, 0.4)' },
+        description: 'Unfurls cream-white brush-like stamen flowers at twilight above mangrove creeks, feeding spotted deer and fruit bats.'
+      },
+      {
+        id: 'goran',
+        kind: 'Tidal Mangrove Shrub',
+        commonName: 'Spurred Mangrove (Goran)',
+        scientificName: 'Ceriops decandra',
+        origin: 'Native to higher tidal zones of the Sundarbans, Khulna & Satkhira.',
+        status: 'Near Threatened (IUCN)',
+        statusColor: 'amber',
+        biome: 'Sundarbans Tidal Grove',
+        x: 3120, y: 1640,
+        circadian: 'diurnal',
+        circadianText: 'Midday Sun',
+        realWorldCycle: 'Spring to Early Monsoon',
+        cycleDays: 14,
+        initialProgress: 0.64,
+        shape: 'pinwheel',
+        scale: 1.05,
+        palette: { stem: '#365314', leaf: '#4d7c0f', petalOuter: '#ecfccb', petalInner: '#fef08a', center: '#ca8a04', glow: 'rgba(236, 252, 203, 0.35)' },
+        description: 'Compact clusters of ivory-white fringed blossoms nestled among glossy, salt-tolerant leathery mangrove leaves.'
+      },
+      {
+        id: 'kankra',
+        kind: 'Coastal Mangrove Tree',
+        commonName: 'Orange Mangrove Tree (Kankra)',
+        scientificName: 'Bruguiera gymnorhiza',
+        origin: 'Native to the Sundarbans and Cox’s Bazar coastal estuaries.',
+        status: 'Native Mangrove',
+        statusColor: 'emerald',
+        biome: 'Sundarbans Tidal Grove',
+        x: 3140, y: 2020,
+        circadian: 'diurnal',
+        circadianText: 'All-day display (Sunbird pollinated)',
+        realWorldCycle: 'Spring & Monsoon',
+        cycleDays: 16,
+        initialProgress: 0.65,
+        shape: 'tree_blossom',
+        scale: 1.2,
+        palette: { stem: '#4a3219', leaf: '#2e6f40', petalOuter: '#dc2626', petalInner: '#fb923c', center: '#fef08a', glow: 'rgba(248, 113, 113, 0.4)' },
+        description: 'Nodding scarlet-orange ribbed calyx bells that release pollen clouds when visited by coastal sunbirds.'
+      },
+      {
+        id: 'golpata',
+        kind: 'Estuarine Mangrove Palm',
+        commonName: 'Nipa Palm Blossom (Golpata)',
+        scientificName: 'Nypa fruticans',
+        origin: 'Native to brackish tidal channels of the Sundarbans and Patuakhali coast.',
+        status: 'Native Estuarine Palm',
+        statusColor: 'emerald',
+        biome: 'Sundarbans Tidal Grove',
+        x: 2680, y: 1920,
+        circadian: 'diurnal',
+        circadianText: 'Daylight (Fly & Bee pollinated)',
+        realWorldCycle: 'Winter to Spring',
+        cycleDays: 18,
+        initialProgress: 0.61,
+        shape: 'pom_pom',
+        scale: 1.15,
+        palette: { stem: '#166534', leaf: '#15803d', petalOuter: '#ea580c', petalInner: '#facc15', center: '#7c2d12', glow: 'rgba(251, 191, 36, 0.4)' },
+        description: 'A trunkless estuarine palm whose submerged horizontal stem sends up a golden-orange globular inflorescence framed by maroon bracts.'
+      },
+      {
+        id: 'hargoza',
+        kind: 'Tidal Creek Shrub',
+        commonName: 'Sea Holly (Hargoza)',
+        scientificName: 'Acanthus ilicifolius',
+        origin: 'Native along tidal creek edges of the Sundarbans and St. Martin’s Island.',
+        status: 'Native Coastal Shrub',
+        statusColor: 'emerald',
+        biome: 'Sundarbans Tidal Grove',
+        x: 2340, y: 2040,
+        circadian: 'diurnal',
+        circadianText: 'Morning & Afternoon Sun',
+        realWorldCycle: 'Spring & Monsoon',
+        cycleDays: 12,
+        initialProgress: 0.66,
+        shape: 'spike_cluster',
+        scale: 1.05,
+        palette: { stem: '#15803d', leaf: '#22c55e', petalOuter: '#4f46e5', petalInner: '#a5b4fc', center: '#fef08a', glow: 'rgba(129, 140, 248, 0.4)' },
+        description: 'Spiny holly-like foliage crowned by upright spikes of royal violet-blue hooded flowers adapted to saline tidal surges.'
+      },
+      {
+        id: 'sagar_kolmi',
+        kind: 'Coastal Sand-Binding Vine',
+        commonName: 'Beach Morning Glory (Sagarlata)',
+        scientificName: 'Ipomoea pes-caprae',
+        origin: 'Native sand-binding vine of Cox’s Bazar, Kuakata, and St. Martin’s beaches.',
+        status: 'Coastal Dune Protector',
+        statusColor: 'emerald',
+        biome: 'Sundarbans Tidal Grove',
+        x: 2050, y: 2150,
+        circadian: 'diurnal',
+        circadianText: 'Opens Morning, wilts by Afternoon',
+        realWorldCycle: 'Year-round coastal bloomer',
+        cycleDays: 10,
+        initialProgress: 0.64,
+        shape: 'trumpet',
+        scale: 1.05,
+        palette: { stem: '#16a34a', leaf: '#22c55e', petalOuter: '#c026d3', petalInner: '#f0abfc', center: '#701a75', glow: 'rgba(217, 70, 239, 0.4)' },
+        description: 'Creeping across coastal dunes to prevent erosion, opening vibrant magenta-pink funnel blooms each morning.'
+      },
+
+      // --- 12 BENGAL ROYAL CANOPY TREES & COURTYARD FLORA (Central & South Groves) ---
+      {
+        id: 'krishnachura',
+        kind: 'Flowering Canopy Tree',
+        commonName: 'Royal Poinciana Tree (Krishnachura)',
+        scientificName: 'Delonix regia',
+        origin: 'Beloved avenue & courtyard tree across Dhaka, Sylhet, and all of Bangladesh.',
+        status: 'Iconic Summer Flame',
+        statusColor: 'amber',
+        biome: 'Royal Canopy Avenue',
+        x: 1120, y: 420,
+        circadian: 'diurnal',
+        circadianText: 'Full Summer Sunlight',
+        realWorldCycle: 'Spring & Summer (April–June)',
+        cycleDays: 15,
+        initialProgress: 0.68,
+        shape: 'tree_blossom',
+        scale: 1.38,
+        palette: { stem: '#4a3219', leaf: '#2e6f40', petalOuter: '#dc2626', petalInner: '#f97316', center: '#fef08a', glow: 'rgba(239, 68, 68, 0.5)' },
+        description: 'Sets summer skies ablaze with scarlet-vermilion five-petaled blossoms, each featuring one white-and-crimson streaked standard petal.'
+      },
+      {
+        id: 'radhachura',
+        kind: 'Flowering Canopy Tree',
+        commonName: 'Yellow Poinciana Tree (Radhachura)',
+        scientificName: 'Peltophorum pterocarpum',
+        origin: 'Planted alongside Krishnachura across parks and avenues of Bangladesh.',
+        status: 'Iconic Summer Native',
+        statusColor: 'emerald',
+        biome: 'Royal Canopy Avenue',
+        x: 1520, y: 380,
+        circadian: 'diurnal',
+        circadianText: 'Bright Daylight',
+        realWorldCycle: 'Summer (April–July)',
+        cycleDays: 14,
+        initialProgress: 0.65,
+        shape: 'tree_blossom',
+        scale: 1.35,
+        palette: { stem: '#4a3219', leaf: '#2f6f4e', petalOuter: '#eab308', petalInner: '#fef08a', center: '#b45309', glow: 'rgba(250, 204, 21, 0.45)' },
+        description: 'Upright pyramidal panicles of crinkled golden-yellow petals with rusty-brown buds, creating a golden counterpoint to Krishnachura.'
+      },
+      {
+        id: 'jarul',
+        kind: 'Flowering Canopy Tree',
+        commonName: 'Giant Crape-Myrtle Tree (Jarul)',
+        scientificName: 'Lagerstroemia speciosa',
+        origin: 'Native to lowland forests and riverbanks of Sylhet, Chattogram, and Dhaka.',
+        status: 'Native Monsoon Jewel',
+        statusColor: 'emerald',
+        biome: 'Royal Canopy Avenue',
+        x: 1840, y: 460,
+        circadian: 'diurnal',
+        circadianText: 'Daylight (Ruffled purple panicles)',
+        realWorldCycle: 'Late Spring & Early Monsoon',
+        cycleDays: 14,
+        initialProgress: 0.66,
+        shape: 'tree_blossom',
+        scale: 1.35,
+        palette: { stem: '#4a3219', leaf: '#2e6f40', petalOuter: '#7e22ce', petalInner: '#d8b4fe', center: '#facc15', glow: 'rgba(192, 132, 252, 0.5)' },
+        description: 'Celebrated in Bengali music and poetry, Jarul crowns its branches with tall spikes of papery, crinkled mauve-purple blossoms.'
+      },
+      {
+        id: 'sonalu',
+        kind: 'Flowering Canopy Tree',
+        commonName: 'Golden Shower Tree (Sonalu)',
+        scientificName: 'Cassia fistula',
+        origin: 'Native across deciduous Sal forests and rural homesteads of Bangladesh.',
+        status: 'Native Summer Tree',
+        statusColor: 'emerald',
+        biome: 'Royal Canopy Avenue',
+        x: 1680, y: 760,
+        circadian: 'diurnal',
+        circadianText: 'Full Sunlight',
+        realWorldCycle: 'Summer (April–June)',
+        cycleDays: 15,
+        initialProgress: 0.64,
+        shape: 'tree_tassel',
+        scale: 1.32,
+        palette: { stem: '#4a3219', leaf: '#2f6f4e', petalOuter: '#eab308', petalInner: '#fef08a', center: '#ca8a04', glow: 'rgba(250, 204, 21, 0.5)' },
+        description: 'Drapes summer branches in 50-cm cascading chandeliers of luminous canary-yellow blossoms.'
+      },
+      {
+        id: 'palash',
+        kind: 'Spring Flowering Tree',
+        commonName: 'Flame of the Forest Tree (Palash)',
+        scientificName: 'Butea monosperma',
+        origin: 'Native to dry deciduous woodlands of northern & central Bangladesh.',
+        status: 'Iconic Spring Bloom',
+        statusColor: 'amber',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 920, y: 1740,
+        circadian: 'diurnal',
+        circadianText: 'Spring Sunlight',
+        realWorldCycle: 'Spring (Feb–March)',
+        cycleDays: 14,
+        initialProgress: 0.67,
+        shape: 'tree_blossom',
+        scale: 1.3,
+        palette: { stem: '#4a3219', leaf: '#2e6f40', petalOuter: '#ea580c', petalInner: '#dc2626', center: '#fef08a', glow: 'rgba(249, 115, 22, 0.5)' },
+        description: 'The emblem of Bengali Spring, bursting with curved, velvety orange-vermilion parrot-beak blossoms.'
+      },
+      {
+        id: 'shimul',
+        kind: 'Giant Spring Tree',
+        commonName: 'Red Silk Cotton Tree (Shimul)',
+        scientificName: 'Bombax ceiba',
+        origin: 'Native across rural Bangladesh, haor embankments, and hill foothills.',
+        status: 'Native Spring Giant',
+        statusColor: 'emerald',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 1280, y: 1780,
+        circadian: 'diurnal',
+        circadianText: 'Early Morning & Day (Bird pollinated)',
+        realWorldCycle: 'Late Winter / Spring (Feb–March)',
+        cycleDays: 16,
+        initialProgress: 0.63,
+        shape: 'tree_blossom',
+        scale: 1.38,
+        palette: { stem: '#4a3219', leaf: '#3f6212', petalOuter: '#b91c1c', petalInner: '#ef4444', center: '#facc15', glow: 'rgba(239, 68, 68, 0.45)' },
+        description: 'Large, waxy scarlet cup-shaped flowers bloom on thorny branches, attracting mynas, bulbuls, and orioles.'
+      },
+      {
+        id: 'sheuli',
+        kind: 'Night-Flowering Jasmine Tree',
+        commonName: 'Night-Flowering Jasmine (Sheuli)',
+        scientificName: 'Nyctanthes arbor-tristis',
+        origin: 'Native to Bengal woodlands and beloved in courtyards across Bangladesh.',
+        status: 'Iconic Autumn Night-Bloomer',
+        statusColor: 'amber',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 1640, y: 1680,
+        circadian: 'nocturnal',
+        circadianText: 'Opens at Dusk, sheds at Dawn',
+        realWorldCycle: 'Autumn (Sept–Oct)',
+        cycleDays: 11,
+        initialProgress: 0.65,
+        shape: 'tree_night_jasmine',
+        scale: 1.22,
+        palette: { stem: '#4a3219', leaf: '#2e6f40', petalOuter: '#f8fafc', petalInner: '#ffffff', center: '#ea580c', glow: 'rgba(255, 255, 255, 0.6)' },
+        description: 'Fragrant snow-white pinwheel petals with bright coral-orange tubes open only under autumn stars and fall gently onto grass at sunrise.'
+      },
+      {
+        id: 'swarnachampa',
+        kind: 'Fragrant Magnolia Tree',
+        commonName: 'Golden Champak Tree (Swarnachampa)',
+        scientificName: 'Magnolia champaca',
+        origin: 'Native to moist evergreen forests of Sylhet and Chattogram.',
+        status: 'Native Fragrant Magnolia',
+        statusColor: 'emerald',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 1920, y: 1420,
+        circadian: 'diurnal',
+        circadianText: 'Warm Morning & Evening Fragrance',
+        realWorldCycle: 'Summer & Monsoon',
+        cycleDays: 15,
+        initialProgress: 0.64,
+        shape: 'tree_blossom',
+        scale: 1.25,
+        palette: { stem: '#4a3219', leaf: '#2f6f4e', petalOuter: '#d97706', petalInner: '#facc15', center: '#fef08a', glow: 'rgba(250, 204, 21, 0.5)' },
+        description: 'Renowned across Bengal for its deeply perfumed, slender golden-amber tepals that scent entire gardens.'
+      },
+      {
+        id: 'nagalingam',
+        kind: 'Rare Cauliflorous Tree',
+        commonName: 'Cannonball Tree (Nagalingam)',
+        scientificName: 'Couroupita guianensis',
+        origin: 'Rare botanical tree found in Baldha Garden (Dhaka) & Chattogram.',
+        status: 'Rare Conservatory Tree',
+        statusColor: 'amber',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 1620, y: 1260,
+        circadian: 'diurnal',
+        circadianText: 'All-day cauliflorous display',
+        realWorldCycle: 'Spring to Autumn',
+        cycleDays: 18,
+        initialProgress: 0.62,
+        shape: 'tree_blossom',
+        scale: 1.3,
+        palette: { stem: '#422006', leaf: '#2e6f40', petalOuter: '#be123c', petalInner: '#fb7185', center: '#fde047', glow: 'rgba(251, 113, 133, 0.45)' },
+        description: 'Grows on gnarled woody racemes straight from the trunk, featuring six coral-pink fleshy petals and a hooded stamen ring.'
+      },
+      {
+        id: 'chhatim',
+        kind: 'Autumn Night-Blooming Tree',
+        commonName: 'Blackboard Tree (Chhatim)',
+        scientificName: 'Alstonia scholaris',
+        origin: 'Native across rural Bengal, Madhupur, and autumn avenues.',
+        status: 'Native Autumn Night-Bloomer',
+        statusColor: 'emerald',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 1080, y: 2060,
+        circadian: 'nocturnal',
+        circadianText: 'Releases rich perfume after sunset',
+        realWorldCycle: 'Late Autumn (Oct–Nov)',
+        cycleDays: 14,
+        initialProgress: 0.63,
+        shape: 'tree_pom_pom',
+        scale: 1.28,
+        palette: { stem: '#4a3219', leaf: '#15803d', petalOuter: '#dcfce7', petalInner: '#fef9c3', center: '#bef264', glow: 'rgba(190, 242, 100, 0.55)' },
+        description: 'Umbrella-like whorls of glossy leaves bear greenish-white clusters that fill crisp autumn nights with a honeyed fragrance.'
+      },
+      {
+        id: 'madhabilata',
+        kind: 'Woody Flowering Liana',
+        commonName: 'Hiptage Vine (Madhabilata)',
+        scientificName: 'Hiptage benghalensis',
+        origin: 'Native woody liana of Bengal forests, Sylhet, and historic gardens.',
+        status: 'Native Woody Climber',
+        statusColor: 'emerald',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 1480, y: 2040,
+        circadian: 'diurnal',
+        circadianText: 'Morning Sun (Fruity fragrance)',
+        realWorldCycle: 'Spring (Feb–April)',
+        cycleDays: 14,
+        initialProgress: 0.66,
+        shape: 'orchid_spray',
+        scale: 1.15,
+        palette: { stem: '#3f6212', leaf: '#4d7c0f', petalOuter: '#f8fafc', petalInner: '#fbcfe8', center: '#facc15', glow: 'rgba(251, 207, 232, 0.45)' },
+        description: 'Immortalized in Tagore’s poetry, this climbing vine produces fringed white-and-blush-pink blossoms marked with gold.'
+      },
+      {
+        id: 'aparajita',
+        kind: 'Twining Flowering Vine',
+        commonName: 'Blue Butterfly Pea (Neel Aparajita)',
+        scientificName: 'Clitoria ternatea',
+        origin: 'Native twining vine thriving across gardens and hedgerows of Bangladesh.',
+        status: 'Native Medicinal & Sacred',
+        statusColor: 'sky',
+        biome: 'Spring & Monsoon Courtyard',
+        x: 1820, y: 1960,
+        circadian: 'diurnal',
+        circadianText: 'Morning through Afternoon',
+        realWorldCycle: 'Monsoon & Autumn',
+        cycleDays: 11,
+        initialProgress: 0.67,
+        shape: 'butterfly_pea',
+        scale: 1.08,
+        palette: { stem: '#16a34a', leaf: '#22c55e', petalOuter: '#1d4ed8', petalInner: '#3b82f6', center: '#fef08a', glow: 'rgba(59, 130, 246, 0.5)' },
+        description: 'Unfurls vivid cobalt-indigo conch-shaped blossoms with a pale golden heart, used across Bengal for herbal blue tea.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. SIMULATION STATE, WILDLIFE (BIRDS, BUTTERFLIES, FIREFLIES)
+    // =========================================================================
+    const state = {
+      isPlaying: true,
+      speed: 1,
+      baseHoursPerSecond: 1.2,
+      simHours: 23.3, // Start near midnight so Kadupul, Sheuli & Chhatim glow immediately!
+      simDay: 14,
+      weather: 'clear',
+      selectedPlantId: null,
+      hoveredPlantId: null
+    };
+
+    const plants = SPECIES_CATALOG.map((species, index) => ({
+      ...species,
+      index,
+      isTree: species.shape.startsWith('tree_'),
+      progress: species.initialProgress,
+      currentBloomOpenness: 0,
+      swayPhase: Math.random() * Math.PI * 2,
+      swaySpeed: 0.75 + Math.random() * 0.45,
+      vigor: 1.0,
+      nurtureGlow: 0,
+      hitRadius: species.shape.startsWith('tree_') ? 74 : 50
+    }));
+
+    // Animated Birds flying gracefully across the sanctuary
+    const birds = Array.from({ length: 16 }, (_, i) => {
+      const types = ['egret', 'kingfisher', 'oriole', 'bulbul'];
+      const type = types[i % types.length];
+      return {
+        type,
+        x: Math.random() * WORLD_W,
+        y: 180 + Math.random() * (WORLD_H - 360),
+        vx: (i % 2 === 0 ? 1 : -1) * (38 + Math.random() * 44),
+        vy: (Math.random() - 0.5) * 14,
+        wingPhase: Math.random() * Math.PI * 2,
+        wingSpeed: 6.5 + Math.random() * 3.5,
+        scale: type === 'egret' ? 1.15 : 0.85
+      };
+    });
+
+    // Daytime Butterflies & Bees fluttering over flowers
+    const butterflies = Array.from({ length: 28 }, (_, i) => ({
+      x: 250 + Math.random() * (WORLD_W - 500),
+      y: 250 + Math.random() * (WORLD_H - 500),
+      angle: Math.random() * Math.PI * 2,
+      speed: 22 + Math.random() * 20,
+      wingPhase: Math.random() * Math.PI * 2,
+      color: ['#fbbf24', '#38bdf8', '#f472b6', '#a78bfa', '#fb923c'][i % 5]
+    }));
+
+    // Nocturnal Fireflies glowing across ponds and trees
+    const fireflies = Array.from({ length: 85 }, () => ({
+      x: Math.random() * WORLD_W,
+      y: Math.random() * WORLD_H,
+      vx: (Math.random() - 0.5) * 18,
+      vy: (Math.random() - 0.5) * 14,
+      phase: Math.random() * Math.PI * 2,
+      size: 2.2 + Math.random() * 2.4
+    }));
+
+    // Raindrops
+    const raindrops = Array.from({ length: 180 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      speed: 0.7 + Math.random() * 0.5,
+      len: 14 + Math.random() * 14
+    }));
+
+    // Decorative Stone Garden Paths & Stepping Stones
+    const GARDEN_PATHS = [
+      [ { x: 420, y: 520 }, { x: 820, y: 740 }, { x: 1380, y: 720 }, { x: 1960, y: 660 }, { x: 2560, y: 520 } ],
+      [ { x: 460, y: 1220 }, { x: 740, y: 1520 }, { x: 1350, y: 1620 }, { x: 1940, y: 1680 }, { x: 2450, y: 1820 } ],
+      [ { x: 1480, y: 420 }, { x: 1520, y: 980 }, { x: 1540, y: 1560 }, { x: 1520, y: 2060 } ]
+    ];
+
+    // =========================================================================
+    // 3. CIRCADIAN & LIFECYCLE LOGIC
+    // =========================================================================
+    function getCircadianFactor(plant, hour) {
+      if (plant.circadian === 'nocturnal') {
+        if (hour >= 21.0) return Math.min(1, (hour - 21.0) / 1.6);
+        if (hour <= 4.5) return Math.max(0, 1 - Math.max(0, hour - 2.0) / 2.5);
+        return 0.06;
+      }
+      if (plant.circadian === 'nocturnal_peak') {
+        if (hour >= 17.0 || hour <= 7.0) return 1.0;
+        return 0.45;
+      }
+      if (plant.circadian === 'crepuscular') {
+        if (hour >= 16.5 || hour <= 9.0) return 1.0;
+        return 0.72;
+      }
+      if (plant.circadian === 'diurnal_dawn') {
+        if ((hour >= 5.0 && hour <= 10.5) || (hour >= 17.0 && hour <= 21.0)) return 1.0;
+        return 0.65;
+      }
+      if (hour >= 6.0 && hour <= 18.0) {
+        const dist = Math.abs(hour - 12.0) / 6.0;
+        return Math.max(0.35, 1.0 - dist * 0.35);
+      }
+      return 0.22;
+    }
+
+    function getLifecycleStageInfo(plant) {
+      const p = plant.progress;
+      if (p < 0.14) return { name: 'Seedling / Young Sprout', bloomPotential: 0, wilt: 0 };
+      if (p < 0.36) return { name: 'Foliage & Canopy Growth', bloomPotential: 0, wilt: 0 };
+      if (p < 0.52) {
+        const budRatio = (p - 0.36) / 0.16;
+        return { name: 'Bud Formation', bloomPotential: budRatio * 0.14, wilt: 0 };
+      }
+      if (p < 0.80) {
+        const edgeIn = Math.min(1, (p - 0.52) / 0.06);
+        const edgeOut = Math.min(1, (0.80 - p) / 0.06);
+        const envelope = Math.min(edgeIn, edgeOut);
+        const circadian = getCircadianFactor(plant, state.simHours);
+        const openness = envelope * circadian;
+        let label = 'Peak Full Bloom';
+        if (plant.circadian === 'nocturnal' && circadian < 0.25) {
+          label = 'Buds Closed (Awaits Nightfall)';
+        } else if (openness < 0.45) {
+          label = 'Resting / Half-Open';
+        }
+        return { name: label, bloomPotential: openness, wilt: 0 };
+      }
+      if (p < 0.93) {
+        const wiltRatio = (p - 0.80) / 0.13;
+        return { name: 'Petal Shed & Senescence', bloomPotential: Math.max(0, (1 - wiltRatio) * 0.45), wilt: wiltRatio };
+      }
+      return { name: 'Seed Dispersal & Renewal', bloomPotential: 0, wilt: 1 };
+    }
+
+    // =========================================================================
+    // 4. DAY/NIGHT AMBIENCE & 2D WORLD RENDERING
+    // =========================================================================
+    const viewport = document.getElementById('gardenViewport');
+    const canvas = document.getElementById('gardenCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const miniCtx = minimapCanvas.getContext('2d');
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = WORLD_W * dpr;
+    canvas.height = WORLD_H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    function lerpColor(hexA, hexB, t) {
+      const a = parseInt(hexA.slice(1), 16);
+      const b = parseInt(hexB.slice(1), 16);
+      const r = Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
+      const g = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
+      const bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * t);
+      return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    function getDayNightTheme(hour) {
+      const keyframes = [
+        { h: 0,   groundA: '#071410', groundB: '#0b1e18', waterA: '#081b26', waterB: '#0c2938', phase: 'Midnight', isNight: true },
+        { h: 4.5, groundA: '#0b1b16', groundB: '#122921', waterA: '#0d2633', waterB: '#133747', phase: 'Pre-Dawn', isNight: true },
+        { h: 6.5, groundA: '#163529', groundB: '#224a38', waterA: '#174657', waterB: '#226173', phase: 'Dawn', isNight: false },
+        { h: 12,  groundA: '#1a4231', groundB: '#25573f', waterA: '#14586e', waterB: '#1d758f', phase: 'Midday', isNight: false },
+        { h: 17.5,groundA: '#1d3c2b', groundB: '#2b4d35', waterA: '#194959', waterB: '#245e6e', phase: 'Golden Hour', isNight: false },
+        { h: 19.5,groundA: '#0f211c', groundB: '#172e26', waterA: '#0e2836', waterB: '#15394a', phase: 'Dusk', isNight: true },
+        { h: 24,  groundA: '#071410', groundB: '#0b1e18', waterA: '#081b26', waterB: '#0c2938', phase: 'Midnight', isNight: true }
+      ];
+      for (let i = 0; i < keyframes.length - 1; i++) {
+        const k1 = keyframes[i], k2 = keyframes[i + 1];
+        if (hour >= k1.h && hour <= k2.h) {
+          const t = (hour - k1.h) / (k2.h - k1.h);
+          return {
+            groundA: lerpColor(k1.groundA, k2.groundA, t),
+            groundB: lerpColor(k1.groundB, k2.groundB, t),
+            waterA: lerpColor(k1.waterA, k2.waterA, t),
+            waterB: lerpColor(k1.waterB, k2.waterB, t),
+            phase: t < 0.5 ? k1.phase : k2.phase,
+            nightAlpha: (k1.isNight && k2.isNight) ? 1 : (!k1.isNight && !k2.isNight) ? 0 : (k1.isNight ? 1 - t : t)
+          };
+        }
+      }
+      return keyframes[0];
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function drawGardenTerrain(theme, timeSec) {
+      // 1. Rich Lush Sanctuary Lawn & Forest Floor
+      const bgGrad = ctx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.5, 200, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.65);
+      bgGrad.addColorStop(0, theme.groundB);
+      bgGrad.addColorStop(1, theme.groundA);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // 2. Subtle Biome Zones (Rocky Hill Terrace in NE, Cloud Forest Glade in NW)
+      ctx.save();
+      // Northeast Hill Terrace plateau
+      ctx.fillStyle = theme.nightAlpha > 0.5 ? 'rgba(24, 38, 34, 0.55)' : 'rgba(42, 74, 58, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(2680, 560, 620, 420, -0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Northwest Cloud Forest Glade
+      ctx.fillStyle = theme.nightAlpha > 0.5 ? 'rgba(18, 36, 32, 0.55)' : 'rgba(32, 68, 54, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(480, 540, 390, 340, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Winding Stone Pathways connecting the garden groves
+      ctx.save();
+      ctx.strokeStyle = theme.nightAlpha > 0.5 ? 'rgba(255, 255, 255, 0.07)' : 'rgba(231, 229, 228, 0.16)';
+      ctx.lineWidth = 34;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      GARDEN_PATHS.forEach(path => {
+        ctx.beginPath();
+        ctx.moveTo(path[0].x, path[0].y);
+        for (let i = 1; i < path.length; i++) {
+          const prev = path[i - 1];
+          const curr = path[i];
+          ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) * 0.5, (prev.y + curr.y) * 0.5);
+        }
+        ctx.lineTo(path[path.length - 1].x, path[path.length - 1].y);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 4. Shimmering Lotus Ponds & Sundarbans Tidal Creek
+      PONDS.forEach((pond, idx) => {
+        ctx.save();
+        // Sandy / Mossy Shoreline Rim
+        ctx.fillStyle = theme.nightAlpha > 0.5 ? 'rgba(16, 36, 30, 0.9)' : 'rgba(54, 83, 62, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(pond.x, pond.y, pond.rx + 18, pond.ry + 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Deep Water Body
+        const wGrad = ctx.createRadialGradient(pond.x - pond.rx * 0.2, pond.y - pond.ry * 0.2, 20, pond.x, pond.y, pond.rx);
+        wGrad.addColorStop(0, theme.waterB);
+        wGrad.addColorStop(1, theme.waterA);
+        ctx.fillStyle = wGrad;
+        ctx.beginPath();
+        ctx.ellipse(pond.x, pond.y, pond.rx, pond.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Animated Water Ripples
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.14)';
+        ctx.lineWidth = 1.4;
+        for (let r = 0; r < 5; r++) {
+          const phase = (timeSec * 0.4 + r * 0.2 + idx) % 1;
+          ctx.beginPath();
+          ctx.ellipse(pond.x, pond.y, pond.rx * (0.25 + phase * 0.65), pond.ry * (0.25 + phase * 0.65), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Subtle Pond Watermark Label
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+        ctx.font = 'italic 600 16px "Cormorant Garamond", serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(pond.name, pond.x, pond.y + pond.ry - 24);
+        ctx.restore();
+      });
+
+      // 5. Subtle Botanical Zone Wayfinding Markers on the Lawn
+      const landmarks = [
+        { text: 'Cloud Forest Endemics', x: 460, y: 210 },
+        { text: 'Royal Canopy Avenue', x: 1480, y: 210 },
+        { text: 'Sylhet & Hill Tracts Terrace', x: 2680, y: 185 },
+        { text: 'Alpine & Rare Meadow', x: 450, y: 1320 },
+        { text: 'Spring & Monsoon Courtyard', x: 1420, y: 1520 },
+        { text: 'Sundarbans Tidal Grove', x: 2720, y: 1480 }
+      ];
+      ctx.save();
+      ctx.font = '600 17px "Cormorant Garamond", serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.textAlign = 'center';
+      landmarks.forEach(lm => ctx.fillText(lm.text.toUpperCase(), lm.x, lm.y));
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. PROCEDURAL RENDERING OF FLOWERS & FULL FLOWERING TREES
+    // =========================================================================
+    function drawLeaf(x, y, len, w, angle, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(len * 0.5, -w, len, 0);
+      ctx.quadraticCurveTo(len * 0.5, w, 0, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSingleSpecimen(plant, timeSec, theme) {
+      const stage = getLifecycleStageInfo(plant);
+      plant.currentBloomOpenness += (stage.bloomPotential - plant.currentBloomOpenness) * 0.09;
+      if (plant.nurtureGlow > 0) plant.nurtureGlow = Math.max(0, plant.nurtureGlow - 0.015);
+
+      const openness = plant.currentBloomOpenness;
+      const wilt = stage.wilt;
+      const p = plant.progress;
+      const growth = p < 0.14 ? 0.25 + (p / 0.14) * 0.2 : p < 0.42 ? 0.45 + ((p - 0.14) / 0.28) * 0.55 : 1.0;
+
+      const windBoost = state.weather === 'rain' ? 1.65 : 1.0;
+      const sway = Math.sin(timeSec * plant.swaySpeed + plant.swayPhase) * (plant.isTree ? 3.5 : 5.5) * growth * windBoost;
+
+      const isSelected = state.selectedPlantId === plant.id;
+      const isHovered = state.hoveredPlantId === plant.id;
+
+      ctx.save();
+      ctx.translate(plant.x, plant.y);
+
+      // Selection / Hover / Nurture Halo on Ground
+      if (isSelected || isHovered || plant.nurtureGlow > 0) {
+        const haloAlpha = isSelected ? 0.55 : isHovered ? 0.30 : plant.nurtureGlow * 0.48;
+        const r = plant.isTree ? 82 : 52;
+        const hGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, r);
+        hGrad.addColorStop(0, `rgba(52, 211, 153, ${haloAlpha})`);
+        hGrad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = hGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, r, r * 0.36, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Nocturnal Bioluminescent Glow Aura
+      if (openness > 0.35 && theme.nightAlpha > 0.32) {
+        const auraR = (plant.isTree ? 115 : 64) + openness * 42;
+        const auraY = plant.shape === 'water_lily' ? -12 : plant.isTree ? -125 * growth : -78 * growth;
+        const aGrad = ctx.createRadialGradient(sway, auraY, 6, sway, auraY, auraR);
+        aGrad.addColorStop(0, plant.palette.glow);
+        aGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aGrad;
+        ctx.beginPath();
+        ctx.arc(sway, auraY, auraR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.scale(plant.scale, plant.scale);
+
+      if (plant.isTree) {
+        drawFloweringTree(plant, growth, openness, wilt, sway);
+      } else {
+        drawFlowerPlant(plant, p, growth, openness, wilt, sway, timeSec);
+      }
+
+      ctx.restore();
+
+      // Clean English-only Label Pill below each specimen
+      const labelY = plant.isTree ? 24 : 20;
+      const shortName = plant.commonName.split('(')[0].trim();
+      ctx.font = isSelected || isHovered ? '700 12px "Plus Jakarta Sans", sans-serif' : '600 11px "Plus Jakarta Sans", sans-serif';
+      const tw = ctx.measureText(shortName).width;
+      ctx.fillStyle = isSelected ? 'rgba(16, 185, 129, 0.34)' : 'rgba(7, 15, 13, 0.78)';
+      ctx.strokeStyle = isSelected ? 'rgba(52, 211, 153, 0.85)' : isHovered ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, -tw / 2 - 9, labelY - 10, tw + 18, 20, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isSelected ? '#ecfdf5' : '#f1f5f9';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shortName, 0, labelY);
+
+      ctx.restore();
+    }
+
+    // Render Full Multi-Branch Flowering Trees (Krishnachura, Radhachura, Jarul, Sonalu, Palash, Shimul, Sheuli, etc.)
+    function drawFloweringTree(plant, growth, openness, wilt, sway) {
+      const pal = plant.palette;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(3, 10, 8, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 58 * growth, 16 * growth, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gnarled Tree Trunk & Spreading Branches
+      const trunkH = 92 * growth;
+      ctx.strokeStyle = pal.stem;
+      ctx.lineWidth = 11 * growth;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.quadraticCurveTo(sway * 0.25, -trunkH * 0.5, sway * 0.6, -trunkH);
+      ctx.stroke();
+
+      // Main Limbs
+      ctx.lineWidth = 6 * growth;
+      ctx.beginPath();
+      ctx.moveTo(sway * 0.45, -trunkH * 0.72);
+      ctx.lineTo(-42 * growth + sway, -trunkH * 1.12);
+      ctx.moveTo(sway * 0.5, -trunkH * 0.78);
+      ctx.lineTo(44 * growth + sway, -trunkH * 1.08);
+      ctx.stroke();
+
+      // Lush Canopy Foliage Clusters
+      const canopyY = -trunkH * 1.15;
+      const lobes = [
+        { dx: -44, dy: 8, rx: 38, ry: 26 },
+        { dx: 44, dy: 10, rx: 38, ry: 26 },
+        { dx: -22, dy: -16, rx: 42, ry: 28 },
+        { dx: 24, dy: -14, rx: 42, ry: 28 },
+        { dx: 0, dy: -26, rx: 46, ry: 30 }
+      ];
+      lobes.forEach((l, idx) => {
+        ctx.fillStyle = idx % 2 === 0 ? pal.leaf : '#1e4d33';
+        ctx.beginPath();
+        ctx.ellipse(l.dx * growth + sway, canopyY + l.dy * growth, l.rx * growth, l.ry * growth, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Canopy Blossoms (Bursting across the crown during bloom)
+      if (openness > 0.08) {
+        ctx.globalAlpha = 1 - wilt * 0.35;
+        if (plant.shape === 'tree_tassel') {
+          // Cascading flower racemes (Sonalu, Hijol, Raj Ashok)
+          for (let i = -3; i <= 3; i++) {
+            const bx = i * 19 * growth + sway;
+            const by = canopyY + 6 * growth;
+            const chain = 42 * openness * growth;
+            ctx.strokeStyle = pal.petalOuter;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + sway * 0.4, by + chain);
+            ctx.stroke();
+
+            for (let k = 0; k < 6; k++) {
+              const ky = by + (k / 6) * chain;
+              ctx.fillStyle = k % 2 === 0 ? pal.petalInner : pal.petalOuter;
+              ctx.beginPath();
+              ctx.arc(bx + (k % 2 === 0 ? -4 : 4), ky, 4.5 * openness, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else {
+          // Crown clusters of flowers (Krishnachura, Radhachura, Jarul, Palash, Shimul, Sheuli, Kadam)
+          const blossomOffsets = [
+            [-46, 4], [-30, -18], [-12, -30], [14, -28], [34, -16], [48, 6],
+            [-24, 8], [0, -10], [26, 8], [-38, -6], [38, -4], [0, -36]
+          ];
+          blossomOffsets.forEach(([ox, oy], idx) => {
+            const fx = ox * growth + sway;
+            const fy = canopyY + oy * growth;
+            const br = (plant.shape === 'tree_pom_pom' ? 9.5 : 8.5) * openness * growth;
+            ctx.fillStyle = idx % 2 === 0 ? pal.petalOuter : pal.petalInner;
+            ctx.beginPath();
+            ctx.arc(fx, fy, br, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = pal.center;
+            ctx.beginPath();
+            ctx.arc(fx, fy, br * 0.38, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Fallen Sheuli flower carpet under the tree at dawn/morning
+          if (plant.shape === 'tree_night_jasmine' && openness < 0.45) {
+            for (let f = -4; f <= 4; f++) {
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(f * 11, 6 + (f % 2) * 3, 2.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Render Non-Tree Rare Flowers, Aquatic Lilies, Orchids & Vines
+    function drawFlowerPlant(plant, p, growth, openness, wilt, sway, timeSec) {
+      const pal = plant.palette;
+
+      if (plant.shape === 'water_lily') {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 36 + Math.sin(timeSec * 2 + plant.index) * 2.5, 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.leaf;
+        ctx.beginPath();
+        ctx.ellipse(-20 * growth, 1, 22 * growth, 8 * growth, -0.15, 0.25, Math.PI * 1.9);
+        ctx.lineTo(-20 * growth, 1);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(22 * growth, 2, 20 * growth, 7 * growth, 0.2, 0.4, Math.PI * 2.05);
+        ctx.lineTo(22 * growth, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        if (p >= 0.32) {
+          ctx.save();
+          ctx.translate(sway * 0.3, -10 * growth);
+          const r = 11 + openness * 17;
+          for (let i = 0; i < 12; i++) {
+            const a = -Math.PI + (i / 11) * Math.PI;
+            ctx.save();
+            ctx.rotate(a + Math.PI * 0.5);
+            ctx.fillStyle = i % 2 === 0 ? pal.petalOuter : pal.petalInner;
+            ctx.beginPath();
+            ctx.ellipse(0, -r * 0.55, 4.5 * Math.max(0.35, openness), r * 0.65, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          if (openness > 0.25) {
+            ctx.fillStyle = pal.center;
+            ctx.beginPath();
+            ctx.arc(0, -3, 5.5 * openness, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        return;
+      }
+
+      // Terrestrial soil mound
+      ctx.fillStyle = 'rgba(4, 12, 9, 0.75)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 22, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const droopAngle = wilt * 0.45;
+      const stemH = 92 * growth;
+      const tipX = sway + Math.sin(droopAngle) * 28;
+      const tipY = -stemH * Math.cos(droopAngle * 0.6);
+
+      if (plant.shape === 'lotus') {
+        ctx.strokeStyle = pal.stem;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0); ctx.lineTo(-24, -48 * growth);
+        ctx.moveTo(0, 0); ctx.quadraticCurveTo(sway * 0.4, tipY * 0.5, tipX, tipY);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.leaf;
+        ctx.beginPath();
+        ctx.ellipse(-24, -48 * growth, 25 * growth, 8.5 * growth, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p >= 0.35) {
+          ctx.save();
+          ctx.translate(tipX, tipY);
+          for (let i = 0; i < 9; i++) {
+            const a = -Math.PI * 0.85 + (i / 8) * Math.PI * 0.7;
+            ctx.save();
+            ctx.rotate(a * (0.35 + openness * 0.65));
+            ctx.fillStyle = i % 2 === 0 ? pal.petalOuter : pal.petalInner;
+            ctx.beginPath();
+            ctx.ellipse(0, -14, 6.8, 17, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          if (openness > 0.35) {
+            ctx.fillStyle = pal.center;
+            ctx.beginPath(); ctx.arc(0, -8, 6 * openness, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+        return;
+      }
+
+      if (plant.shape === 'silversword') {
+        for (let i = 0; i < 16; i++) {
+          const angle = -Math.PI * 0.9 + (i / 15) * Math.PI * 0.8;
+          const len = (24 + Math.sin(i * 1.6) * 6) * growth;
+          ctx.save();
+          ctx.rotate(angle + Math.PI * 0.5);
+          ctx.fillStyle = i % 2 === 0 ? '#94a3b8' : '#e2e8f0';
+          ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(0, -len); ctx.lineTo(3, 0); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+        if (p > 0.32) {
+          const sh = 110 * Math.min(1, (p - 0.32) / 0.25);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(tipX, -sh); ctx.stroke();
+          for (let f = 0; f < 10; f++) {
+            const ft = f / 10;
+            const fy = -sh * (0.42 + ft * 0.55);
+            const fx = tipX * (0.42 + ft * 0.55) + (f % 2 === 0 ? -10 : 10);
+            ctx.fillStyle = f % 2 === 0 ? pal.petalOuter : pal.petalInner;
+            ctx.beginPath(); ctx.arc(fx, fy, 4 + openness * 5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        return;
+      }
+
+      if (plant.shape === 'spathe') {
+        const h = 108 * growth;
+        ctx.fillStyle = pal.stem;
+        ctx.beginPath();
+        ctx.moveTo(-14 * growth, 0); ctx.lineTo(-8 * growth, -h * 0.35);
+        ctx.lineTo(8 * growth, -h * 0.35); ctx.lineTo(14 * growth, 0);
+        ctx.closePath(); ctx.fill();
+        if (p > 0.28) {
+          ctx.fillStyle = pal.center;
+          ctx.beginPath();
+          ctx.moveTo(-7 * growth, -h * 0.25); ctx.lineTo(tipX * 0.5, -h * 0.96); ctx.lineTo(7 * growth, -h * 0.25);
+          ctx.closePath(); ctx.fill();
+          const flare = (12 + openness * 30) * growth * (1 - wilt * 0.4);
+          ctx.fillStyle = pal.petalOuter;
+          ctx.beginPath();
+          ctx.moveTo(-10 * growth, -h * 0.22);
+          ctx.bezierCurveTo(-flare * 1.2, -h * 0.58, -flare, -h * 0.72, 0, -h * 0.62);
+          ctx.bezierCurveTo(flare, -h * 0.72, flare * 1.2, -h * 0.58, 10 * growth, -h * 0.22);
+          ctx.closePath(); ctx.fill();
+        }
+        return;
+      }
+
+      if (plant.shape === 'hanging_raceme') {
+        ctx.strokeStyle = pal.stem;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.bezierCurveTo(-15, -65 * growth, 12 + sway, -108 * growth, 28 + sway, -80 * growth);
+        ctx.stroke();
+        if (growth > 0.28) {
+          drawLeaf(-8, -42 * growth, 18 * growth, 7 * growth, -0.7, pal.leaf);
+          drawLeaf(6, -78 * growth, 18 * growth, 7 * growth, -0.3, pal.leaf);
+        }
+        if (p > 0.34) {
+          const hx = 28 + sway, hy = -80 * growth;
+          const chainLen = 60 * Math.min(1, (p - 0.34) / 0.2);
+          ctx.strokeStyle = pal.petalOuter; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + sway * 0.3, hy + chainLen); ctx.stroke();
+          for (let c = 0; c < 9; c++) {
+            const ct = c / 9;
+            const cx = hx + sway * 0.3 * ct, cy = hy + 7 + ct * (chainLen - 7);
+            const side = c % 2 === 0 ? 1 : -1;
+            const sz = (4.5 + openness * 7.5) * (1 - ct * 0.3) * (1 - wilt * 0.35);
+            ctx.fillStyle = c % 2 === 0 ? pal.petalInner : pal.petalOuter;
+            ctx.beginPath(); ctx.arc(cx + side * sz * 0.7, cy, sz * 0.65, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        return;
+      }
+
+      if (plant.shape === 'pitcher') {
+        ctx.strokeStyle = pal.stem; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(tipX, tipY); ctx.stroke();
+        drawLeaf(0, -35 * growth, 26 * growth, 8 * growth, -0.4, pal.leaf);
+        const px = 22 * growth + sway * 0.3, py = -28 * growth;
+        ctx.fillStyle = pal.petalOuter;
+        ctx.beginPath(); ctx.ellipse(px, py, 8 * growth, 15 * growth, 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal.petalInner;
+        ctx.beginPath(); ctx.ellipse(px, py - 14 * growth, 9 * growth, 4 * growth, -0.2, 0, Math.PI * 2); ctx.fill();
+        if (p >= 0.4) {
+          for (let f = 0; f < 5; f++) {
+            ctx.fillStyle = pal.center;
+            ctx.beginPath(); ctx.arc(tipX + (f % 2 === 0 ? -5 : 5), tipY - f * 7, 3 + openness * 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        return;
+      }
+
+      // Standard Stemmed Flowers & Orchids
+      ctx.strokeStyle = pal.stem;
+      ctx.lineWidth = 3.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(sway * 0.45, tipY * 0.5, tipX, tipY);
+      ctx.stroke();
+
+      if (plant.shape === 'ghost_orchid') {
+        ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 2;
+        [-1, 1].forEach(dir => {
+          ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(dir * 20, -2, dir * 28, 5); ctx.stroke();
+        });
+      } else if (growth > 0.22) {
+        const ls = Math.min(1, (growth - 0.2) / 0.5);
+        drawLeaf(sway * 0.2, tipY * 0.38, 22 * ls, 8 * ls, -0.6, pal.leaf);
+        drawLeaf(sway * 0.35, tipY * 0.62, 20 * ls, 7.5 * ls, 0.55, pal.leaf);
+      }
+
+      if (p >= 0.35) {
+        ctx.save();
+        ctx.translate(tipX, tipY);
+        ctx.rotate(wilt * 0.5);
+        if (openness < 0.14) {
+          const budR = 6 + ((p - 0.35) / 0.17) * 6;
+          ctx.fillStyle = pal.petalOuter;
+          ctx.beginPath(); ctx.ellipse(0, -budR * 0.6, budR * 0.48, budR, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.globalAlpha = 1 - wilt * 0.35;
+          if (plant.shape === 'pom_pom') {
+            const rad = 16 * openness;
+            ctx.fillStyle = pal.petalOuter; ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = pal.center; ctx.beginPath(); ctx.arc(0, 0, rad * 0.45, 0, Math.PI * 2); ctx.fill();
+          } else if (plant.shape === 'pinwheel' || plant.shape === 'star_burst') {
+            const count = plant.shape === 'star_burst' ? 14 : 7;
+            for (let i = 0; i < count; i++) {
+              ctx.save(); ctx.rotate((i / count) * Math.PI * 2);
+              ctx.fillStyle = i % 2 === 0 ? pal.petalOuter : pal.petalInner;
+              ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6 * openness, -13 * openness, 0, -24 * openness);
+              ctx.quadraticCurveTo(-5 * openness, -13 * openness, 0, 0); ctx.fill();
+              ctx.restore();
+            }
+            ctx.fillStyle = pal.center; ctx.beginPath(); ctx.arc(0, 0, 5 * openness, 0, Math.PI * 2); ctx.fill();
+          } else if (plant.shape === 'ghost_orchid') {
+            ctx.fillStyle = pal.petalInner;
+            [-0.5, 0, 0.5].forEach(a => {
+              ctx.save(); ctx.rotate(a);
+              ctx.beginPath(); ctx.ellipse(0, -11 * openness, 3.8 * openness, 12 * openness, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            });
+            ctx.strokeStyle = pal.petalOuter; ctx.lineWidth = 2;
+            [-1, 1].forEach(dir => {
+              ctx.beginPath(); ctx.moveTo(dir * 3, 2);
+              ctx.quadraticCurveTo(dir * 14 * openness, 10 * openness, dir * 10 * openness, 24 * openness); ctx.stroke();
+            });
+          } else if (plant.shape === 'slipper_orchid') {
+            [-1, 1].forEach(dir => {
+              ctx.save(); ctx.scale(dir, 1); ctx.fillStyle = pal.petalOuter;
+              ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(16 * openness, -5 * openness, 32 * openness, 2 * openness);
+              ctx.quadraticCurveTo(16 * openness, 4 * openness, 0, 2); ctx.fill(); ctx.restore();
+            });
+            ctx.fillStyle = pal.center; ctx.beginPath(); ctx.ellipse(0, 6 * openness, 6 * openness, 9 * openness, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (plant.shape === 'rosette') {
+            for (let ring = 3; ring >= 1; ring--) {
+              const cnt = ring * 5, r = ring * 7.5 * openness;
+              ctx.fillStyle = ring === 2 ? pal.petalInner : pal.petalOuter;
+              for (let i = 0; i < cnt; i++) {
+                const a = (i / cnt) * Math.PI * 2 + ring * 0.4;
+                ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.5, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+            ctx.fillStyle = pal.center; ctx.beginPath(); ctx.arc(0, 0, 4.5 * openness, 0, Math.PI * 2); ctx.fill();
+          } else if (plant.shape === 'trumpet' || plant.shape === 'butterfly_pea') {
+            ctx.fillStyle = pal.petalOuter; ctx.beginPath(); ctx.arc(0, -4 * openness, 17 * openness, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = pal.petalInner; ctx.beginPath(); ctx.arc(0, -4 * openness, 11 * openness, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = pal.center; ctx.beginPath(); ctx.arc(0, -3 * openness, 4.5 * openness, 0, Math.PI * 2); ctx.fill();
+          } else if (plant.shape === 'spike_cluster' || plant.shape === 'ginger_torch' || plant.shape === 'orchid_spray') {
+            for (let i = 0; i < 7; i++) {
+              ctx.fillStyle = i % 2 === 0 ? pal.petalOuter : pal.petalInner;
+              ctx.beginPath(); ctx.arc((i % 2 === 0 ? -7 : 7) * openness, -i * 5.5 * openness, 6.5 * openness, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = pal.center; ctx.beginPath(); ctx.arc(0, -14 * openness, 3.5 * openness, 0, Math.PI * 2); ctx.fill();
+          } else {
+            for (let i = 0; i < 6; i++) {
+              ctx.save(); ctx.rotate((i / 6) * Math.PI * 2 - Math.PI / 2);
+              ctx.fillStyle = i % 2 === 0 ? pal.petalOuter : pal.petalInner;
+              ctx.beginPath(); ctx.moveTo(0, 0);
+              ctx.bezierCurveTo(-11 * openness, -7 * openness, -9 * openness, -21 * openness, 0, -22 * openness);
+              ctx.bezierCurveTo(9 * openness, -21 * openness, 11 * openness, -7 * openness, 0, 0); ctx.fill();
+              ctx.restore();
+            }
+            ctx.fillStyle = pal.center; ctx.beginPath(); ctx.arc(0, 0, 5 * openness, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 6. FLYING BIRDS, BUTTERFLIES, FIREFLIES & WEATHER
+    // =========================================================================
+    function updateAndDrawWildlife(dt, timeSec, theme) {
+      // 1. Flying Birds (Active during Dawn, Day & Dusk)
+      const birdAlpha = theme.nightAlpha < 0.7 ? 1 - theme.nightAlpha * 0.8 : 0.25;
+      birds.forEach(bird => {
+        bird.x += bird.vx * dt * (0.7 + state.speed * 0.08);
+        bird.y += Math.sin(timeSec * 1.4 + bird.wingPhase) * 14 * dt;
+        if (bird.x > WORLD_W + 120) bird.x = -120;
+        if (bird.x < -120) bird.x = WORLD_W + 120;
+
+        const flap = Math.sin(timeSec * bird.wingSpeed + bird.wingPhase) * 11;
+        const dir = bird.vx >= 0 ? 1 : -1;
+
+        ctx.save();
+        ctx.translate(bird.x, bird.y);
+        ctx.scale(dir * bird.scale, bird.scale);
+        ctx.globalAlpha = birdAlpha;
+
+        // Bird Shadow on garden below
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(0, 68, 14, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bird Body & Flapping Wings
+        const bodyColor = bird.type === 'egret' ? '#f8fafc' : bird.type === 'kingfisher' ? '#0284c7' : bird.type === 'oriole' ? '#facc15' : '#d6d3d1';
+        const wingColor = bird.type === 'egret' ? '#e2e8f0' : bird.type === 'kingfisher' ? '#38bdf8' : bird.type === 'oriole' ? '#1e293b' : '#78716c';
+
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Beak
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(11, -1.5); ctx.lineTo(18, 0); ctx.lineTo(11, 1.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Flapping Wings
+        ctx.strokeStyle = wingColor;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-2, -1);
+        ctx.quadraticCurveTo(-8, -14 - flap, -18, -6 - flap * 1.2);
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      // 2. Daytime Butterflies over flowering meadows
+      if (theme.nightAlpha < 0.5) {
+        const bAlpha = (1 - theme.nightAlpha * 2) * 0.9;
+        butterflies.forEach(b => {
+          b.angle += (Math.random() - 0.5) * 2.5 * dt;
+          b.x += Math.cos(b.angle) * b.speed * dt;
+          b.y += Math.sin(b.angle) * b.speed * dt;
+          if (b.x < 120) b.angle = 0;
+          if (b.x > WORLD_W - 120) b.angle = Math.PI;
+          if (b.y < 120) b.angle = Math.PI * 0.5;
+          if (b.y > WORLD_H - 120) b.angle = -Math.PI * 0.5;
+
+          const wingW = 3 + Math.abs(Math.sin(timeSec * 12 + b.wingPhase)) * 5;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.globalAlpha = bAlpha;
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.ellipse(-wingW * 0.6, 0, wingW, 4, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(wingW * 0.6, 0, wingW, 4, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // 3. Nocturnal Fireflies across Ponds & Canopies
+      if (theme.nightAlpha > 0.25) {
+        fireflies.forEach(ff => {
+          ff.x += ff.vx * dt;
+          ff.y += ff.vy * dt;
+          if (ff.x < 60 || ff.x > WORLD_W - 60) ff.vx *= -1;
+          if (ff.y < 60 || ff.y > WORLD_H - 60) ff.vy *= -1;
+
+          const glow = 0.25 + 0.75 * Math.max(0, Math.sin(timeSec * 3.2 + ff.phase));
+          const fGrad = ctx.createRadialGradient(ff.x, ff.y, 0, ff.x, ff.y, ff.size * 5);
+          fGrad.addColorStop(0, `rgba(217, 249, 157, ${theme.nightAlpha * glow})`);
+          fGrad.addColorStop(1, 'rgba(217, 249, 157, 0)');
+          ctx.fillStyle = fGrad;
+          ctx.beginPath();
+          ctx.arc(ff.x, ff.y, ff.size * 5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 4. Weather Overlay inside Visible Viewport
+      const sx = viewport.scrollLeft;
+      const sy = viewport.scrollTop;
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+
+      if (state.weather === 'mist') {
+        const mGrad = ctx.createLinearGradient(0, sy, 0, sy + vh);
+        mGrad.addColorStop(0, 'rgba(209, 250, 229, 0.08)');
+        mGrad.addColorStop(1, 'rgba(167, 243, 208, 0.22)');
+        ctx.fillStyle = mGrad;
+        ctx.fillRect(sx, sy, vw, vh);
+      } else if (state.weather === 'rain') {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
+        ctx.lineWidth = 1.2;
+        raindrops.forEach(drop => {
+          drop.y += drop.speed * dt * (0.7 + state.speed * 0.08);
+          drop.x -= 0.08 * dt;
+          if (drop.y > 1) { drop.y = -0.05; drop.x = Math.random(); }
+          if (drop.x < 0) drop.x += 1;
+          const rx = sx + drop.x * vw;
+          const ry = sy + drop.y * vh;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 3, ry + drop.len);
+          ctx.stroke();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE MINIMAP & PAN/SCROLL CAMERA CONTROLS
+    // =========================================================================
+    function drawMinimap(theme) {
+      const mw = minimapCanvas.width;
+      const mh = minimapCanvas.height;
+      const scaleX = mw / WORLD_W;
+      const scaleY = mh / WORLD_H;
+
+      miniCtx.clearRect(0, 0, mw, mh);
+      miniCtx.fillStyle = theme.groundA;
+      miniCtx.fillRect(0, 0, mw, mh);
+
+      // Ponds on minimap
+      PONDS.forEach(pond => {
+        miniCtx.fillStyle = theme.waterB;
+        miniCtx.beginPath();
+        miniCtx.ellipse(pond.x * scaleX, pond.y * scaleY, pond.rx * scaleX, pond.ry * scaleY, 0, 0, Math.PI * 2);
+        miniCtx.fill();
+      });
+
+      // All 50 plants & trees as glowing dots
+      plants.forEach(p => {
+        miniCtx.fillStyle = p.id === state.selectedPlantId ? '#ffffff' : p.isTree ? '#fbbf24' : '#34d399';
+        miniCtx.beginPath();
+        miniCtx.arc(p.x * scaleX, p.y * scaleY, p.id === state.selectedPlantId ? 3.5 : 2, 0, Math.PI * 2);
+        miniCtx.fill();
+      });
+
+      // Current Camera Viewport Rectangle
+      const vx = viewport.scrollLeft * scaleX;
+      const vy = viewport.scrollTop * scaleY;
+      const vw = viewport.clientWidth * scaleX;
+      const vh = viewport.clientHeight * scaleY;
+      miniCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      miniCtx.lineWidth = 1.4;
+      miniCtx.strokeRect(vx, vy, vw, vh);
+    }
+
+    minimapCanvas.addEventListener('click', (e) => {
+      const rect = minimapCanvas.getBoundingClientRect();
+      const targetX = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+      const targetY = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+      panCameraTo(targetX, targetY);
+    });
+
+    function panCameraTo(worldX, worldY) {
+      const left = Math.max(0, Math.min(WORLD_W - viewport.clientWidth, worldX - viewport.clientWidth * 0.5));
+      const top = Math.max(0, Math.min(WORLD_H - viewport.clientHeight, worldY - viewport.clientHeight * 0.46));
+      viewport.scrollTo({ left, top, behavior: 'smooth' });
+    }
+
+    // Desktop Click-and-Drag Panning (while preserving clicks on plants & trees)
+    let isDragging = false;
+    let dragMoved = false;
+    let dragStartX = 0, dragStartY = 0;
+    let scrollStartX = 0, scrollStartY = 0;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      dragMoved = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      scrollStartX = viewport.scrollLeft;
+      scrollStartY = viewport.scrollTop;
+      viewport.classList.add('dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isDragging) {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 5) dragMoved = true;
+        viewport.scrollLeft = scrollStartX - dx;
+        viewport.scrollTop = scrollStartY - dy;
+        return;
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      if (e.clientY < 44) return;
+      const wx = e.clientX - rect.left;
+      const wy = e.clientY - rect.top;
+      const hit = findSpecimenAt(wx, wy);
+      state.hoveredPlantId = hit ? hit.id : null;
+      viewport.style.cursor = hit ? 'pointer' : 'grab';
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      viewport.classList.remove('dragging');
+    });
+
+    // =========================================================================
+    // 8. HIT-TESTING, SEARCH BAR & MODAL POPUP / POP-DOWN
+    // =========================================================================
+    function findSpecimenAt(wx, wy) {
+      for (let i = plants.length - 1; i >= 0; i--) {
+        const p = plants[i];
+        const centerY = p.isTree ? p.y - 68 : p.y - 34;
+        if (Math.hypot(wx - p.x, wy - centerY) <= p.hitRadius) {
+          return p;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (dragMoved) return;
+      const rect = canvas.getBoundingClientRect();
+      const wx = e.clientX - rect.left;
+      const wy = e.clientY - rect.top;
+      const hit = findSpecimenAt(wx, wy);
+      if (hit) {
+        openPlantDossier(hit);
+      } else if (state.selectedPlantId) {
+        closePlantDossier();
+      }
+    });
+
+    // Compact Top Menu Inline Search with Autocomplete Dropdown
+    const searchInput = document.getElementById('gardenSearchInput');
+    const searchDropdown = document.getElementById('searchDropdown');
+    const btnClearSearch = document.getElementById('btnClearSearch');
+
+    function renderSearchResults(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        searchDropdown.classList.add('hidden');
+        btnClearSearch.classList.add('hidden');
+        return;
+      }
+      btnClearSearch.classList.remove('hidden');
+
+      const matches = plants.filter(p =>
+        p.commonName.toLowerCase().includes(q) ||
+        p.scientificName.toLowerCase().includes(q) ||
+        p.biome.toLowerCase().includes(q) ||
+        p.kind.toLowerCase().includes(q)
+      ).slice(0, 12);
+
+      if (matches.length === 0) {
+        searchDropdown.innerHTML = `<div class="px-3 py-2 text-xs text-stone-400">No matching plant or tree found.</div>`;
+      } else {
+        searchDropdown.innerHTML = matches.map(p => `
+          <button data-select-id="${p.id}" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-emerald-500/20 transition flex items-center justify-between gap-2">
+            <div class="truncate">
+              <div class="text-xs font-semibold text-white truncate">${p.commonName}</div>
+              <div class="text-[10px] italic text-emerald-300 truncate">${p.scientificName} &bull; ${p.biome}</div>
+            </div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-stone-300 shrink-0">${p.isTree ? 'Tree' : 'Flora'}</span>
+          </button>
+        `).join('');
+
+        searchDropdown.querySelectorAll('[data-select-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = plants.find(p => p.id === btn.dataset.selectId);
+            if (!target) return;
+            searchDropdown.classList.add('hidden');
+            searchInput.blur();
+            panCameraTo(target.x, target.y);
+            setTimeout(() => openPlantDossier(target), 320);
+          });
+        });
+      }
+      searchDropdown.classList.remove('hidden');
+    }
+
+    searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
+    searchInput.addEventListener('focus', (e) => {
+      if (e.target.value.trim()) renderSearchResults(e.target.value);
+    });
+    btnClearSearch.addEventListener('click', () => {
+      searchInput.value = '';
+      renderSearchResults('');
+    });
+    document.addEventListener('click', (e) => {
+      if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+        searchDropdown.classList.add('hidden');
+      }
+    });
+
+    // Modal Open & Effortless Dismissal
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const plantDossier = document.getElementById('plantDossier');
+
+    function openPlantDossier(plant) {
+      state.selectedPlantId = plant.id;
+      document.getElementById('dossierTypeBadge').textContent = plant.kind;
+      document.getElementById('dossierCommonName').textContent = plant.commonName;
+      document.getElementById('dossierScientificName').textContent = plant.scientificName;
+      document.getElementById('dossierOrigin').textContent = `${plant.origin} (${plant.biome})`;
+      document.getElementById('dossierDescription').textContent = plant.description;
+      document.getElementById('dossierCircadian').textContent = plant.circadianText;
+      document.getElementById('dossierRealCycle').textContent = plant.realWorldCycle;
+
+      const statusBadge = document.getElementById('dossierStatusBadge');
+      statusBadge.textContent = plant.status;
+      statusBadge.className = 'text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ';
+      if (plant.statusColor === 'rose') {
+        statusBadge.className += 'bg-rose-500/20 text-rose-200 border-rose-400/35';
+      } else if (plant.statusColor === 'sky') {
+        statusBadge.className += 'bg-sky-500/20 text-sky-200 border-sky-400/35';
+      } else if (plant.statusColor === 'emerald') {
+        statusBadge.className += 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35';
+      } else {
+        statusBadge.className += 'bg-amber-500/20 text-amber-200 border-amber-400/35';
+      }
+
+      const stage = getLifecycleStageInfo(plant);
+      document.getElementById('dossierStageLabel').textContent = stage.name;
+      document.getElementById('dossierProgressBar').style.width = `${Math.round(plant.progress * 100)}%`;
+
+      modalBackdrop.classList.add('open');
+      plantDossier.classList.remove('closed');
+      plantDossier.classList.add('open');
+    }
+
+    function closePlantDossier() {
+      state.selectedPlantId = null;
+      modalBackdrop.classList.remove('open');
+      plantDossier.classList.remove('open');
+      plantDossier.classList.add('closed');
+    }
+
+    modalBackdrop.addEventListener('click', closePlantDossier);
+    document.getElementById('btnCloseDossier').addEventListener('click', closePlantDossier);
+    document.getElementById('btnDismissModalBottom').addEventListener('click', closePlantDossier);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePlantDossier();
+        searchDropdown.classList.add('hidden');
+      }
+    });
+
+    // =========================================================================
+    // 9. TOP MENU TIME-LAPSE CONTROLS & MAIN ANIMATION LOOP
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('opacity-0', '-translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('opacity-0', '-translate-y-2');
+        banner.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    document.getElementById('btnPlayPause').addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('playPauseIcon').textContent = state.isPlaying ? '⏸' : '▶';
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const spd = parseFloat(btn.dataset.speed);
+        state.speed = spd;
+        if (!state.isPlaying) {
+          state.isPlaying = true;
+          document.getElementById('playPauseIcon').textContent = '⏸';
+        }
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          b.classList.remove('active', 'bg-white', 'text-stone-950', 'font-semibold');
+          b.classList.add('text-stone-300', 'font-medium');
+        });
+        btn.classList.add('active', 'bg-white', 'text-stone-950', 'font-semibold');
+        btn.classList.remove('text-stone-300', 'font-medium');
+      });
+    });
+
+    document.getElementById('btnJumpDay').addEventListener('click', () => {
+      state.simHours = 11.5;
+      showToast('☀️ Jumped to Daytime (11:30) — Lotus ponds, trees & birds active');
+    });
+
+    document.getElementById('btnJumpNight').addEventListener('click', () => {
+      state.simHours = 0.15;
+      showToast('🌙 Jumped to Midnight (00:09) — Kadupul, Sheuli & Chhatim blooming');
+    });
+
+    const weatherModes = [
+      { key: 'clear', icon: '✨', label: 'Clear' },
+      { key: 'mist',  icon: '🌫️', label: 'Mist' },
+      { key: 'rain',  icon: '🌧️', label: 'Rain' }
+    ];
+    let weatherIdx = 0;
+    document.getElementById('btnWeather').addEventListener('click', () => {
+      weatherIdx = (weatherIdx + 1) % weatherModes.length;
+      const mode = weatherModes[weatherIdx];
+      state.weather = mode.key;
+      document.getElementById('weatherIcon').textContent = mode.icon;
+      document.getElementById('weatherLabel').textContent = mode.label;
+      showToast(`Microclimate switched to ${mode.label}`);
+    });
+
+    document.getElementById('btnNurturePlant').addEventListener('click', () => {
+      const plant = plants.find(p => p.id === state.selectedPlantId);
+      if (!plant) return;
+      plant.vigor = Math.min(1.6, plant.vigor + 0.25);
+      plant.nurtureGlow = 1.0;
+      showToast(`💧 Misted & nurtured ${plant.commonName}`);
+    });
+
+    document.getElementById('btnTriggerBloom').addEventListener('click', () => {
+      const plant = plants.find(p => p.id === state.selectedPlantId);
+      if (!plant) return;
+      plant.progress = 0.64;
+      if (plant.circadian === 'nocturnal' || plant.circadian === 'nocturnal_peak') {
+        state.simHours = 0.15;
+        showToast(`🌙 Set clock to Midnight & induced ${plant.commonName} bloom!`);
+      } else {
+        if (state.simHours < 7 || state.simHours > 17) state.simHours = 11.5;
+        showToast(`✨ Induced peak bloom for ${plant.commonName}!`);
+      }
+    });
+
+    let lastTimestamp = performance.now();
+
+    function renderLoop(now) {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      if (state.isPlaying) {
+        const simHoursDelta = dt * state.baseHoursPerSecond * state.speed;
+        state.simHours += simHoursDelta;
+        if (state.simHours >= 24) {
+          state.simHours -= 24;
+          state.simDay += 1;
+        }
+        const simDaysDelta = simHoursDelta / 24;
+        plants.forEach(plant => {
+          const weatherMult = state.weather === 'rain' ? 1.15 : state.weather === 'mist' ? 1.08 : 1.0;
+          plant.progress += (simDaysDelta / plant.cycleDays) * plant.vigor * weatherMult;
+          if (plant.progress >= 1.0) plant.progress -= 1.0;
+        });
+      }
+
+      const theme = getDayNightTheme(state.simHours);
+
+      // Update compact single-row clock readout
+      const hrs = Math.floor(state.simHours);
+      const mins = Math.floor((state.simHours - hrs) * 60);
+      document.getElementById('simClockText').textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+      document.getElementById('simPhaseBadge').textContent = theme.phase;
+      const seasons = ['Spring', 'Summer', 'Monsoon', 'Autumn'];
+      document.getElementById('simDateText').textContent = `Day ${state.simDay} • ${seasons[Math.floor((state.simDay - 1) / 30) % 4]}`;
+      document.getElementById('skyPhaseIcon').textContent = theme.nightAlpha > 0.5 ? '🌙' : '☀️';
+
+      if (state.selectedPlantId) {
+        const selected = plants.find(p => p.id === state.selectedPlantId);
+        if (selected) {
+          const stage = getLifecycleStageInfo(selected);
+          document.getElementById('dossierStageLabel').textContent = stage.name;
+          document.getElementById('dossierProgressBar').style.width = `${Math.round(selected.progress * 100)}%`;
+        }
+      }
+
+      // Render 2D World
+      const timeSec = now / 1000;
+      drawGardenTerrain(theme, timeSec);
+
+      // Depth-sort plants & trees by Y coordinate for natural 2.5D overlap
+      const sortedPlants = [...plants].sort((a, b) => a.y - b.y);
+      sortedPlants.forEach(p => drawSingleSpecimen(p, timeSec, theme));
+
+      updateAndDrawWildlife(dt, timeSec, theme);
+      drawMinimap(theme);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // Center initial view on the Haor Lotus Pond & Royal Canopy Grove
+    window.addEventListener('load', () => {
+      viewport.scrollLeft = Math.max(0, 1080 - viewport.clientWidth * 0.5);
+      viewport.scrollTop = Math.max(0, 1100 - viewport.clientHeight * 0.5);
+      requestAnimationFrame(renderLoop);
+    });
+  </script>
+</body>
+</html>
